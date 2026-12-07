@@ -1,0 +1,189 @@
+package com.wellsey.stillon.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.EventAvailable
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Place
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.wellsey.stillon.data.Format
+import com.wellsey.stillon.data.Plan
+import com.wellsey.stillon.data.Review
+import com.wellsey.stillon.data.Status
+import com.wellsey.stillon.ui.theme.LocalColors
+
+/** What the buttons on a card do; the screen fills these in. */
+class CardActions(
+    val keep: (Plan) -> Unit,
+    val dismiss: (Plan) -> Unit,
+    val addToCalendar: (Plan) -> Unit,
+    val removeFromCalendar: (Plan) -> Unit,
+    val edit: (Plan) -> Unit,
+    val openChat: (Plan) -> Unit,
+    val stillOn: (Plan) -> Unit,
+    val delete: (Plan) -> Unit,
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun PlanCard(plan: Plan, actions: CardActions, past: Boolean = false, highlight: Boolean = false) {
+    val t = LocalColors.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .glass(fill = if (highlight) t.accent.copy(alpha = 0.16f) else t.card)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Tag(plan.source.label, plan.source.color)
+            Spacer(Modifier.width(8.dp))
+            Text(
+                plan.chat,
+                color = t.dim,
+                style = TextStyle(fontSize = 13.sp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            statusTag(plan)?.let { (label, color) -> Tag(label, color) }
+        }
+
+        Text(
+            plan.title,
+            color = t.text,
+            style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Detail(Icons.Rounded.Schedule, Format.whenOf(plan))
+            plan.place?.let { Detail(Icons.Rounded.Place, it) }
+            if (plan.eventId != null) Detail(Icons.Rounded.EventAvailable, "In your calendar", t.good)
+        }
+
+        plan.note?.let {
+            val c = if (plan.status == Status.Off) t.bad else t.warn
+            Text(it, color = c, style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            plan.lines.takeLast(2).forEach { l ->
+                Text(
+                    "${l.sender}: “${l.text}”",
+                    color = t.faint,
+                    style = TextStyle(fontSize = 13.sp, fontStyle = FontStyle.Italic),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        if (!past) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 4.dp),
+            ) {
+                if (plan.review == Review.New) {
+                    Pill("Keep", Icons.Rounded.Check, primary = true) { actions.keep(plan) }
+                    if (plan.eventId == null) {
+                        Pill("Add to calendar", Icons.Rounded.Event, enabled = plan.date != null) { actions.addToCalendar(plan) }
+                    }
+                    Pill("Edit", Icons.Rounded.Edit) { actions.edit(plan) }
+                    Pill("Nah", Icons.Rounded.Close) { actions.dismiss(plan) }
+                } else {
+                    if (plan.status == Status.Off) {
+                        Pill("It's still on", Icons.Rounded.Check, primary = true) { actions.stillOn(plan) }
+                    }
+                    if (plan.eventId == null) {
+                        Pill(
+                            "Add to calendar", Icons.Rounded.Event,
+                            primary = plan.status != Status.Off, enabled = plan.date != null,
+                        ) { actions.addToCalendar(plan) }
+                    }
+                    Pill("Edit", Icons.Rounded.Edit) { actions.edit(plan) }
+                    Pill("Open chat", Icons.Rounded.OpenInNew) { actions.openChat(plan) }
+                    MoreMenu(plan, actions)
+                }
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill("Open chat", Icons.Rounded.OpenInNew) { actions.openChat(plan) }
+                Pill("Delete", Icons.Rounded.Close) { actions.delete(plan) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoreMenu(plan: Plan, actions: CardActions) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Pill("More", Icons.Rounded.MoreHoriz) { open = true }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (plan.eventId != null) {
+                DropdownMenuItem(text = { Text("Remove from calendar") }, onClick = { open = false; actions.removeFromCalendar(plan) })
+            }
+            if (plan.status == Status.Changed || plan.status == Status.Off) {
+                DropdownMenuItem(text = { Text("Mark as still on") }, onClick = { open = false; actions.stillOn(plan) })
+            }
+            DropdownMenuItem(text = { Text("Not a plan, hide it") }, onClick = { open = false; actions.dismiss(plan) })
+            DropdownMenuItem(text = { Text("Delete") }, onClick = { open = false; actions.delete(plan) })
+        }
+    }
+}
+
+@Composable
+private fun Detail(icon: ImageVector, text: String, color: androidx.compose.ui.graphics.Color = LocalColors.current.dim) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = color, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, color = color, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium))
+    }
+}
+
+@Composable
+private fun statusTag(plan: Plan): Pair<String, androidx.compose.ui.graphics.Color>? {
+    val t = LocalColors.current
+    return when (plan.status) {
+        Status.Off -> plan.status.label to t.bad
+        Status.Changed -> plan.status.label to t.warn
+        Status.Confirmed -> plan.status.label to t.good
+        Status.On -> if (plan.review == Review.Kept) plan.status.label to t.good else "New" to t.accent
+    }
+}

@@ -1,0 +1,17 @@
+package com.wellsey.stillon
+
+import android.app.Application
+import com.wellsey.stillon.data.PlanStore
+import com.wellsey.stillon.data.SettingsStore
+import com.wellsey.stillon.notify.Notifier
+import com.wellsey.stillon.ui.theme.ThemeStore
+
+class StillOnApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        SettingsStore.init(this)
+        PlanStore.init(this)
+        ThemeStore.init(this)
+        Notifier.createChannels(this)
+    }
+}

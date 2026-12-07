@@ -1,0 +1,48 @@
+package com.wellsey.stillon.listen
+
+import android.content.ComponentName
+import android.content.Context
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import android.util.Log
+import androidx.core.app.NotificationManagerCompat
+
+/**
+ * Android hands this every notification once you allow notification access. It only looks at
+ * WhatsApp, Messenger and text-message notifications, and only reads them: it never
+ * dismisses, replies to or changes them, and nothing is sent anywhere.
+ */
+class ChatListener : NotificationListenerService() {
+
+    override fun onListenerConnected() {
+        // Catch up on chats that were already sitting in the notification shade
+        try {
+            activeNotifications?.forEach { handle(it) }
+        } catch (_: Exception) {
+        }
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) = handle(sbn)
+
+    private fun handle(sbn: StatusBarNotification) {
+        try {
+            MessageReader.read(applicationContext, sbn).forEach { PlanEngine.onMessage(applicationContext, it) }
+        } catch (e: Exception) {
+            Log.w("StillOn", "Couldn't read a notification from ${sbn.packageName}", e)
+        }
+    }
+
+    companion object {
+        fun isAllowed(ctx: Context): Boolean =
+            NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
+
+        /** Asks Android to reconnect the listener, e.g. after the app was updated. */
+        fun rebind(ctx: Context) {
+            if (!isAllowed(ctx)) return
+            try {
+                requestRebind(ComponentName(ctx, ChatListener::class.java))
+            } catch (_: Exception) {
+            }
+        }
+    }
+}
