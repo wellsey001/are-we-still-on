@@ -18,7 +18,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.DropdownMenu
@@ -137,13 +137,13 @@ fun PlanCard(plan: Plan, actions: CardActions, past: Boolean = false, highlight:
                         ) { actions.addToCalendar(plan) }
                     }
                     Pill("Edit", Icons.Rounded.Edit) { actions.edit(plan) }
-                    Pill("Open chat", Icons.Rounded.OpenInNew) { actions.openChat(plan) }
+                    Pill("Open chat", Icons.AutoMirrored.Rounded.OpenInNew) { actions.openChat(plan) }
                     MoreMenu(plan, actions)
                 }
             }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("Open chat", Icons.Rounded.OpenInNew) { actions.openChat(plan) }
+                Pill("Open chat", Icons.AutoMirrored.Rounded.OpenInNew) { actions.openChat(plan) }
                 Pill("Delete", Icons.Rounded.Close) { actions.delete(plan) }
             }
         }

@@ -2,5 +2,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M40,30 H68 A12,12 0 0 1 80,42 V60 A12,12 0 0 1 68,72 H50 L36,84 L40,72 A12,12 0 0 1 28,60 V42 A12,12 0 0 1 40,30 Z" />
+    <!-- Themed icons are one colour, so the back bubble is see-through -->
+    <group android:scaleX="0.7" android:scaleY="0.7" android:translateX="16.2" android:translateY="15.45">
+        <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.5" android:pathData="M29,16 H55 A15,15 0 0 1 70,31 V43 A15,15 0 0 1 55,58 H29 A15,15 0 0 1 14,43 V31 A15,15 0 0 1 29,16 Z M24,57 L18,71 L38,57 Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M53,46 H79 A15,15 0 0 1 94,61 V73 A15,15 0 0 1 79,88 H53 A15,15 0 0 1 38,73 V61 A15,15 0 0 1 53,46 Z M82,87 L88,97 L70,87 Z" />
+    </group>
 </vector>

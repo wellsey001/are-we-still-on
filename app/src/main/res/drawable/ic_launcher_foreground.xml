@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A speech bubble asking "?" -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M40,30 H68 A12,12 0 0 1 80,42 V60 A12,12 0 0 1 68,72 H50 L36,84 L40,72 A12,12 0 0 1 28,60 V42 A12,12 0 0 1 40,30 Z" />
-    <path android:strokeColor="#FFFF7A59" android:strokeWidth="5" android:strokeLineCap="round"
-        android:fillColor="#00000000" android:pathData="M47.5,45 A6.5,6.5 0 1 1 57.73,50.32 C55,52.2 54,53.8 54,56.5" />
-    <path android:fillColor="#FFFF7A59" android:pathData="M51,63.5 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0 Z" />
+    <!-- "Still on?" (coral) and "Yes" (white, with a tick) -->
+    <group android:scaleX="0.7" android:scaleY="0.7" android:translateX="16.2" android:translateY="15.45">
+        <path android:fillColor="#FFFF7A59" android:pathData="M29,16 H55 A15,15 0 0 1 70,31 V43 A15,15 0 0 1 55,58 H29 A15,15 0 0 1 14,43 V31 A15,15 0 0 1 29,16 Z M24,57 L18,71 L38,57 Z" />
+        <group android:scaleX="0.8" android:scaleY="0.8" android:translateX="-1.2" android:translateY="-5">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="6" android:strokeLineCap="round"
+                android:fillColor="#00000000" android:pathData="M47.5,45 A6.5,6.5 0 1 1 57.73,50.32 C55,52.2 54,53.8 54,56.5" />
+            <path android:fillColor="#FFFFFFFF" android:pathData="M50.4,63.5 a3.6,3.6 0 1 0 7.2,0 a3.6,3.6 0 1 0 -7.2,0 Z" />
+        </group>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M53,46 H79 A15,15 0 0 1 94,61 V73 A15,15 0 0 1 79,88 H53 A15,15 0 0 1 38,73 V61 A15,15 0 0 1 53,46 Z M82,87 L88,97 L70,87 Z" />
+        <path android:strokeColor="#FF1B1F35" android:strokeWidth="6" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M54,67 L62,75 L78,59" />
+    </group>
 </vector>
