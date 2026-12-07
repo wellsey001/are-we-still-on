@@ -1,7 +1,7 @@
 <h1 align="center">Are We Still On?</h1>
 
 <p align="center">
-  Picks the plans out of your WhatsApp, Messenger and text chats, so "drinks Friday at 7?" doesn't get lost under 200 memes.
+  Picks the plans out of your WhatsApp, Instagram, Messenger and text chats (plus Telegram, Signal and Discord), so "drinks Friday at 7?" doesn't get lost under 200 memes.
 </p>
 
 <p align="center">
@@ -19,6 +19,7 @@
 - **Reads a few messages together.** "fancy the cinema?" followed by "thursday 7.30?" is one plan.
 - **Keeps up with changes.** "Make it 8 instead" moves the plan (and its calendar event). "Can't make it, sorry" marks it *Might be off* and asks you: are we still on? "Sounds good, see you then" marks it *Confirmed*.
 - **One-tap calendar.** *Add to calendar* works straight from the notification once calendar access is on, so plans show up in Sundial or any calendar app.
+- **Pick your apps.** WhatsApp, Instagram DMs, Messenger, texts, Telegram, Signal and Discord, each with its own switch in Settings. For Instagram it only reads direct messages, not likes or comments.
 - **Private.** No internet permission at all. Everything is worked out on the phone with plain rules, not AI.
 
 ## Install

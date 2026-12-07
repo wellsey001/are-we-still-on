@@ -335,7 +335,7 @@ private fun SetupCard(listening: Boolean, canNotify: Boolean, onNotify: () -> Un
     ) {
         Text("Let me read your chats", color = t.text, style = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Bold))
         Text(
-            "Are We Still On? reads WhatsApp, Messenger and text notifications as they arrive and picks out plans. " +
+            "Are We Still On? reads WhatsApp, Instagram, Messenger and text notifications (plus Telegram, Signal and Discord) as they arrive and picks out plans. " +
                 "It can't see messages from before you switch it on, and nothing leaves your phone.",
             color = t.dim,
             style = TextStyle(fontSize = 14.sp),

@@ -20,31 +20,21 @@ data class ChatMessage(
     val fromMe: Boolean,
 )
 
-/** Pulls chat messages out of WhatsApp, Messenger and text-message notifications. */
+/** Pulls chat messages out of chat-app notifications (WhatsApp, Instagram, Messenger, texts and others). */
 object MessageReader {
-    private val whatsApp = setOf("com.whatsapp", "com.whatsapp.w4b")
-    private val messenger = setOf("com.facebook.orca", "com.facebook.mlite")
-    private val smsApps = setOf(
-        "com.google.android.apps.messaging", "com.samsung.android.messaging", "com.android.mms",
-        "com.oplus.mms", "com.coloros.mms", "com.oneplus.mms", "com.android.messaging",
-        "com.textra", "org.thoughtcrime.securesms",
-    )
 
     /** Notifications that are about the app, not a message. */
     private val noise = Regex(
         "^(?:\\d+ new messages?|\\d+ messages? from \\d+ chats?|checking for new messages|" +
             "whatsapp web is currently active|this message was deleted|you deleted this message|" +
             "missed (?:voice|video) call|incoming (?:voice|video) call|ongoing (?:voice|video) call|" +
-            "calling…|ringing…|.*sent (?:a|an) (?:photo|video|sticker|gif|attachment|voice message).*)$",
+            "calling…|ringing…|.*\\bis typing.*|reacted .* to your message|liked (?:a|your) message|.*mentioned you in (?:their|a) story|.*sent (?:a|an) (?:photo|video|sticker|gif|attachment|voice message).*)$",
         RegexOption.IGNORE_CASE,
     )
 
-    fun sourceOf(ctx: Context, pkg: String): Source? = when {
-        pkg in whatsApp -> Source.WhatsApp
-        pkg in messenger -> Source.Messenger
-        pkg in smsApps || pkg == defaultSms(ctx) -> Source.SMS
-        else -> null
-    }
+    fun sourceOf(ctx: Context, pkg: String): Source? =
+        Source.entries.firstOrNull { pkg in it.packages }
+            ?: if (pkg == defaultSms(ctx)) Source.SMS else null
 
     private var defaultSmsCache: String? = null
     private var defaultSmsCheckedAt = 0L
@@ -87,7 +77,7 @@ object MessageReader {
                 val sender = if (fromMe) me else person?.name?.toString()?.takeIf { it.isNotBlank() } ?: chat
                 out += ChatMessage(source, sbn.packageName, chat, sender, text, m.timestamp.takeIf { it > 0 } ?: sbn.postTime, fromMe)
             }
-        } else {
+        } else if (!source.needsChatLayout) {
             // Apps that don't use the messaging layout: the title is the person, the text is the message
             val text = (extras?.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras?.getCharSequence(Notification.EXTRA_TEXT))
                 ?.toString()?.trim().orEmpty()

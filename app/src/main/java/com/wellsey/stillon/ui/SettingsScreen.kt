@@ -53,6 +53,7 @@ import com.wellsey.stillon.calendar.Calendars
 import com.wellsey.stillon.data.Format
 import com.wellsey.stillon.data.PlanStore
 import com.wellsey.stillon.data.SettingsStore
+import com.wellsey.stillon.data.Source
 import com.wellsey.stillon.detect.Cues
 import com.wellsey.stillon.detect.PlanDetector
 import com.wellsey.stillon.listen.ChatListener
@@ -102,9 +103,11 @@ fun SettingsScreen(resumeCount: Int, onBack: () -> Unit) {
         Section("Try a message") { Tester() }
 
         Section("Chats to read") {
-            Toggle("WhatsApp", "Including WhatsApp Business", s.whatsApp) { v -> SettingsStore.update { it.copy(whatsApp = v) } }
-            Toggle("Messenger", "Facebook Messenger and Messenger Lite", s.messenger) { v -> SettingsStore.update { it.copy(messenger = v) } }
-            Toggle("Text messages", "Whichever texting app you use", s.sms) { v -> SettingsStore.update { it.copy(sms = v) } }
+            Source.entries.forEach { src ->
+                Toggle(src.label, src.blurb, s.watches(src)) { v ->
+                    SettingsStore.update { it.copy(off = if (v) it.off - src else it.off + src) }
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     if (listening) "Notification access is on" else "Notification access is off, so nothing is being read",

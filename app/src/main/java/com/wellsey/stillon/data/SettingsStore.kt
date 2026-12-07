@@ -6,9 +6,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 data class Settings(
-    val whatsApp: Boolean = true,
-    val messenger: Boolean = true,
-    val sms: Boolean = true,
+    /** Chat apps you've switched off. Everything is read unless it's in here. */
+    val off: Set<Source> = emptySet(),
     /** Notify as soon as a new plan is spotted. */
     val notifyNew: Boolean = true,
     /** Notify when a plan changes or might be off. */
@@ -18,11 +17,7 @@ data class Settings(
     /** How long calendar events last when a plan has a time. */
     val eventHours: Int = 2,
 ) {
-    fun watches(source: Source) = when (source) {
-        Source.WhatsApp -> whatsApp
-        Source.Messenger -> messenger
-        Source.SMS -> sms
-    }
+    fun watches(source: Source) = source !in off
 }
 
 object SettingsStore {
@@ -36,9 +31,8 @@ object SettingsStore {
         prefs = p
         val d = Settings()
         _settings.value = Settings(
-            whatsApp = p.getBoolean("whatsApp", d.whatsApp),
-            messenger = p.getBoolean("messenger", d.messenger),
-            sms = p.getBoolean("sms", d.sms),
+            off = p.getStringSet("off", null).orEmpty()
+                .mapNotNull { n -> Source.entries.firstOrNull { it.name == n } }.toSet(),
             notifyNew = p.getBoolean("notifyNew", d.notifyNew),
             notifyChanges = p.getBoolean("notifyChanges", d.notifyChanges),
             calendarId = p.getLong("calendarId", d.calendarId),
@@ -50,9 +44,7 @@ object SettingsStore {
         val s = change(_settings.value)
         _settings.value = s
         prefs?.edit()
-            ?.putBoolean("whatsApp", s.whatsApp)
-            ?.putBoolean("messenger", s.messenger)
-            ?.putBoolean("sms", s.sms)
+            ?.putStringSet("off", s.off.map { it.name }.toSet())
             ?.putBoolean("notifyNew", s.notifyNew)
             ?.putBoolean("notifyChanges", s.notifyChanges)
             ?.putLong("calendarId", s.calendarId)

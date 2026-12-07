@@ -4,11 +4,37 @@ import androidx.compose.ui.graphics.Color
 import java.time.LocalDate
 import java.time.LocalTime
 
-/** Where a message came from. */
-enum class Source(val label: String, val color: Color) {
-    WhatsApp("WhatsApp", Color(0xFF25D366)),
-    Messenger("Messenger", Color(0xFF0A7CFF)),
-    SMS("Messages", Color(0xFFFFB020)),
+/**
+ * Where a message came from. [packages] are the apps whose notifications are read.
+ * [needsChatLayout] skips notifications that aren't chat messages (likes, follows, mentions in
+ * servers you're not chatting in), by only reading ones that use Android's messaging layout.
+ */
+enum class Source(
+    val label: String,
+    val color: Color,
+    val blurb: String,
+    val packages: Set<String>,
+    val needsChatLayout: Boolean = false,
+) {
+    WhatsApp("WhatsApp", Color(0xFF25D366), "Including WhatsApp Business", setOf("com.whatsapp", "com.whatsapp.w4b")),
+    Messenger("Messenger", Color(0xFF0A7CFF), "Facebook Messenger and Messenger Lite", setOf("com.facebook.orca", "com.facebook.mlite")),
+    Instagram(
+        "Instagram", Color(0xFFE1306C), "Direct messages only, not likes or comments",
+        setOf("com.instagram.android", "com.instagram.lite"), needsChatLayout = true,
+    ),
+    SMS(
+        "Messages", Color(0xFFFFB020), "Text messages, in whichever texting app you use",
+        setOf(
+            "com.google.android.apps.messaging", "com.samsung.android.messaging", "com.android.mms",
+            "com.oplus.mms", "com.coloros.mms", "com.oneplus.mms", "com.android.messaging", "com.textra",
+        ),
+    ),
+    Telegram(
+        "Telegram", Color(0xFF2AABEE), "Telegram and Telegram X",
+        setOf("org.telegram.messenger", "org.telegram.messenger.web", "org.thunderdog.challegram"), needsChatLayout = true,
+    ),
+    Signal("Signal", Color(0xFF3A76F0), "Signal and Molly", setOf("org.thoughtcrime.securesms", "im.molly.app"), needsChatLayout = true),
+    Discord("Discord", Color(0xFF5865F2), "DMs and server channels that notify you", setOf("com.discord"), needsChatLayout = true),
 }
 
 /** Whether you've looked at a plan yet. */

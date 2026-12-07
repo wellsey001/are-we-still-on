@@ -9,7 +9,7 @@ import androidx.core.app.NotificationManagerCompat
 
 /**
  * Android hands this every notification once you allow notification access. It only looks at
- * WhatsApp, Messenger and text-message notifications, and only reads them: it never
+ * the chat apps listed in [com.wellsey.stillon.data.Source], and only reads them: it never
  * dismisses, replies to or changes them, and nothing is sent anywhere.
  */
 class ChatListener : NotificationListenerService() {
