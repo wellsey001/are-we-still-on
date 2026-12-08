@@ -19,6 +19,7 @@
 - **Reads a few messages together.** "fancy the cinema?" followed by "thursday 7.30?" is one plan.
 - **Keeps up with changes.** "Make it 8 instead" moves the plan (and its calendar event). "Can't make it, sorry" marks it *Might be off* and asks you: are we still on? "Sounds good, see you then" marks it *Confirmed*.
 - **One-tap calendar.** *Add to calendar* works straight from the notification once calendar access is on, so plans show up in Sundial or any calendar app.
+- **Your group's lingo.** *Settings → My words* lets you teach it your own names: "spoons" means Wetherspoons (and usually drinks), "the usual" means curry, "you out?" means someone's making plans, or "standup" means it's never a plan.
 - **Pick your apps.** WhatsApp, Instagram DMs, Messenger, texts, Telegram, Signal and Discord, each with its own switch in Settings. For Instagram it only reads direct messages, not likes or comments.
 - **Private.** No internet permission at all. Everything is worked out on the phone with plain rules, not AI.
 

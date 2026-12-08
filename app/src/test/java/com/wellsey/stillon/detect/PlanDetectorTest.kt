@@ -152,4 +152,53 @@ class PlanDetectorTest {
         val late = PlanDetector.resolve(c, LocalDateTime.of(monday, at(21)))
         assertEquals(monday.plusDays(1), late.first)
     }
+
+    // ---------- Your own words ----------
+
+    private val myWords = listOf(
+        MyWord("spoons", MyWord.Kind.Place, "Wetherspoons", "Drinks"),
+        MyWord("the usual", MyWord.Kind.Activity, "Curry"),
+        MyWord("you out", MyWord.Kind.PlanWord),
+        MyWord("standup", MyWord.Kind.Never),
+    )
+    private fun mine(text: String) = PlanDetector.read(text, monday, myWords)
+
+    @Test fun spoonsIsWetherspoonsAndDrinks() {
+        val c = mine("spoons friday at 8?")
+        assertTrue(c.isPlan)
+        assertEquals("Wetherspoons", c.place)
+        assertEquals("Drinks", c.activity)
+        assertEquals(at(20), c.time)
+    }
+
+    @Test fun spoonsWithApostropheAndCapitals() {
+        assertEquals("Wetherspoons", mine("'Spoons tomorrow?").place)
+        assertNull(mine("pass me the teaspoons").place.takeIf { it == "Wetherspoons" })
+    }
+
+    @Test fun placeWithoutActivityStillCounts() {
+        val c = PlanDetector.read("spoons tonight", monday, listOf(MyWord("spoons", MyWord.Kind.Place, "Wetherspoons")))
+        assertTrue(c.isPlan)
+        assertNull(c.activity)
+        assertTrue(c.myPlace)
+    }
+
+    @Test fun myActivityWins() {
+        assertEquals("Curry", mine("the usual on saturday?").activity)
+    }
+
+    @Test fun myPlanWords() {
+        assertTrue(mine("you out tomorrow?").isPlan)
+        assertFalse(read("you out tomorrow?").isPlan)
+    }
+
+    @Test fun neverAPlan() {
+        assertFalse(mine("let's move standup to 10am tomorrow").isPlan)
+        assertTrue(read("let's move standup to 10am tomorrow").isPlan)
+    }
+
+    @Test fun halfFinishedWordsAreIgnored() {
+        assertFalse(MyWord("spoons", MyWord.Kind.Place).isValid)
+        assertFalse(MyWord(" ", MyWord.Kind.PlanWord).isValid)
+    }
 }

@@ -33,12 +33,16 @@ data class Cues(
     /** Codes, delivery texts and other messages from machines. */
     val automated: Boolean = false,
     val question: Boolean = false,
+    /** Contains one of your "never a plan" words. */
+    val ignored: Boolean = false,
+    /** The place came from one of your words, so it's worth putting in the plan's name. */
+    val myPlace: Boolean = false,
 ) {
     val hasWhen: Boolean get() = date != null || time != null
-    val hasWhat: Boolean get() = planWords || activity != null
+    val hasWhat: Boolean get() = planWords || activity != null || myPlace
 
     /** A day or time, plus something to do or a "let's"/"fancy", and not about the past. */
-    val isPlan: Boolean get() = hasWhen && hasWhat && !past && !automated && !cancel
+    val isPlan: Boolean get() = hasWhen && hasWhat && !past && !automated && !cancel && !ignored
 }
 
 object PlanDetector {
@@ -152,8 +156,15 @@ object PlanDetector {
     // ---------- Reading a message ----------
 
     /** Reads one message. [today] is the day it was sent, used to work out "friday" or "tomorrow". */
-    fun read(text: String, today: LocalDate): Cues {
+    fun read(text: String, today: LocalDate, myWords: List<MyWord> = emptyList()): Cues {
         val lower = normalise(text)
+        // Your own words win over the built-in ones; the first one in the message counts
+        val mine = myWords.filter { it.isValid }
+            .mapNotNull { w -> w.regex.find(lower)?.let { it.range.first to w } }
+            .sortedBy { it.first }.map { it.second }
+        val myPlace = mine.firstOrNull { it.kind == MyWord.Kind.Place }
+        val myActivity = mine.firstOrNull { it.kind == MyWord.Kind.Activity }?.meaning
+            ?: myPlace?.alsoActivity?.takeIf { it.isNotBlank() }
         val (date, dateWords) = findDate(lower, today) ?: (null to null)
         val (time, timeWords) = findTime(lower) ?: (null to null)
         val past = pastWords.containsMatchIn(lower) && date == null
@@ -162,15 +173,17 @@ object PlanDetector {
             dateWords = dateWords,
             time = time,
             timeWords = timeWords,
-            activity = findActivity(lower),
-            place = findPlace(text.replace('’', '\'')),
-            planWords = planWords.containsMatchIn(lower),
+            activity = myActivity ?: findActivity(lower),
+            place = myPlace?.meaning ?: findPlace(text.replace('’', '\'')),
+            planWords = planWords.containsMatchIn(lower) || mine.any { it.kind == MyWord.Kind.PlanWord },
             change = changeWords.containsMatchIn(lower),
             cancel = cancelWords.containsMatchIn(lower),
             confirm = confirmWords.containsMatchIn(lower) && !lower.trimEnd().endsWith("?"),
             past = past,
             automated = automatedWords.containsMatchIn(lower),
             question = lower.contains('?'),
+            ignored = mine.any { it.kind == MyWord.Kind.Never },
+            myPlace = myPlace != null,
         )
     }
 
@@ -189,6 +202,8 @@ object PlanDetector {
         past = later.past,
         automated = earlier.automated || later.automated,
         question = later.question,
+        ignored = earlier.ignored || later.ignored,
+        myPlace = if (later.place != null) later.myPlace else earlier.myPlace,
     )
 
     /**

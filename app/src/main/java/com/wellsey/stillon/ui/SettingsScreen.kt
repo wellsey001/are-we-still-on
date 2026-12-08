@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wellsey.stillon.calendar.Calendars
 import com.wellsey.stillon.data.Format
+import com.wellsey.stillon.data.MyWordStore
 import com.wellsey.stillon.data.PlanStore
 import com.wellsey.stillon.data.SettingsStore
 import com.wellsey.stillon.data.Source
@@ -101,6 +102,8 @@ fun SettingsScreen(resumeCount: Int, onBack: () -> Unit) {
         }
 
         Section("Try a message") { Tester() }
+
+        Section("My words") { MyWordsSection() }
 
         Section("Chats to read") {
             Source.entries.forEach { src ->
@@ -256,6 +259,7 @@ private fun Toggle(title: String, subtitle: String, on: Boolean, onChange: (Bool
 private fun Tester() {
     val t = LocalColors.current
     var text by remember { mutableStateOf("") }
+    val myWords by MyWordStore.words.collectAsState()
     Text(
         "Type something a mate might send and see what I make of it.",
         color = t.dim,
@@ -269,7 +273,7 @@ private fun Tester() {
     )
     if (text.isNotBlank()) {
         val sentAt = LocalDateTime.now()
-        val cues = PlanDetector.read(text, sentAt.toLocalDate())
+        val cues = PlanDetector.read(text, sentAt.toLocalDate(), myWords)
         val (date, time) = PlanDetector.resolve(cues, sentAt)
         val verdictColor = if (cues.isPlan) t.good else t.warn
         Text(verdict(cues), color = verdictColor, style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold))
@@ -284,6 +288,7 @@ private fun Tester() {
             if (cues.confirm) Tag("Yes words", t.good)
             if (cues.past) Tag("About the past", t.bad)
             if (cues.automated) Tag("Automated text", t.bad)
+            if (cues.ignored) Tag("One of your never-a-plan words", t.bad)
         }
         Spacer(Modifier.height(2.dp))
     }
@@ -292,6 +297,7 @@ private fun Tester() {
 private fun verdict(c: Cues): String = when {
     c.isPlan -> "Yep, that's a plan 🎉"
     c.automated -> "Looks like an automated text, so I'd ignore it"
+    c.ignored -> "You've told me messages with that word are never plans"
     c.cancel -> "That's a call-off. If there's a plan in that chat, I'd mark it as might be off"
     c.past -> "That's about something that already happened"
     !c.hasWhen && !c.hasWhat -> "Not a plan: no day, time or anything to do"

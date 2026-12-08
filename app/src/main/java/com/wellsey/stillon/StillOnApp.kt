@@ -1,6 +1,7 @@
 package com.wellsey.stillon
 
 import android.app.Application
+import com.wellsey.stillon.data.MyWordStore
 import com.wellsey.stillon.data.PlanStore
 import com.wellsey.stillon.data.SettingsStore
 import com.wellsey.stillon.notify.Notifier
@@ -11,6 +12,7 @@ class StillOnApp : Application() {
         super.onCreate()
         SettingsStore.init(this)
         PlanStore.init(this)
+        MyWordStore.init(this)
         ThemeStore.init(this)
         Notifier.createChannels(this)
     }

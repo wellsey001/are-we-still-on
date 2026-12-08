@@ -4,6 +4,7 @@ import android.content.Context
 import com.wellsey.stillon.calendar.Calendars
 import com.wellsey.stillon.data.Format
 import com.wellsey.stillon.data.Line
+import com.wellsey.stillon.data.MyWordStore
 import com.wellsey.stillon.data.Plan
 import com.wellsey.stillon.data.PlanStore
 import com.wellsey.stillon.data.Review
@@ -37,7 +38,7 @@ object PlanEngine {
 
         val zone = ZoneId.systemDefault()
         val sentAt = LocalDateTime.ofInstant(Instant.ofEpochMilli(msg.at), zone)
-        val cues = PlanDetector.read(msg.text, sentAt.toLocalDate())
+        val cues = PlanDetector.read(msg.text, sentAt.toLocalDate(), MyWordStore.words.value)
         val chatKey = "${msg.source}|${msg.chat}"
         val before = recent[chatKey].orEmpty().filter { msg.at - it.msg.at in 0..(90 * 60_000L) }
         remember(chatKey, Recent(msg, cues))
@@ -158,7 +159,8 @@ object PlanEngine {
             source = msg.source,
             pkg = msg.pkg,
             chat = msg.chat,
-            title = cues.activity?.let { "$it with ${msg.chat}" } ?: "Plans with ${msg.chat}",
+            title = (cues.activity ?: cues.place?.takeIf { cues.myPlace })
+                ?.let { "$it with ${msg.chat}" } ?: "Plans with ${msg.chat}",
             activity = cues.activity,
             date = date,
             time = time,
