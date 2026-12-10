@@ -15,6 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 class ChatListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
+        connected = true
         // Catch up on chats that were already sitting in the notification shade
         try {
             activeNotifications?.forEach { handle(it) }
@@ -22,23 +23,30 @@ class ChatListener : NotificationListenerService() {
         }
     }
 
+    override fun onListenerDisconnected() {
+        connected = false
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification) = handle(sbn)
 
     private fun handle(sbn: StatusBarNotification) {
         try {
-            MessageReader.read(applicationContext, sbn).forEach { PlanEngine.onMessage(applicationContext, it) }
+            PlanEngine.onNotification(applicationContext, MessageReader.read(applicationContext, sbn))
         } catch (e: Exception) {
             Log.w("StillOn", "Couldn't read a notification from ${sbn.packageName}", e)
         }
     }
 
     companion object {
+        @Volatile
+        private var connected = false
+
         fun isAllowed(ctx: Context): Boolean =
             NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
 
-        /** Asks Android to reconnect the listener, e.g. after the app was updated. */
+        /** Asks Android to reconnect the listener if it has dropped, e.g. after the app was updated. */
         fun rebind(ctx: Context) {
-            if (!isAllowed(ctx)) return
+            if (connected || !isAllowed(ctx)) return
             try {
                 requestRebind(ComponentName(ctx, ChatListener::class.java))
             } catch (_: Exception) {

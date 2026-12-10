@@ -30,8 +30,28 @@ object PlanEngine {
     /** The last few messages in each chat, so "cinema?" then "thursday 7.30?" can be read together. */
     private val recent = HashMap<String, ArrayDeque<Recent>>()
 
+    /**
+     * Chat apps repeat the earlier messages in a conversation each time a new one arrives, so only
+     * messages newer than the last one already read from that conversation are looked at.
+     */
     @Synchronized
-    fun onMessage(ctx: Context, msg: ChatMessage) {
+    fun onNotification(ctx: Context, messages: List<ChatMessage>) {
+        if (messages.isEmpty()) return
+        for ((convo, msgs) in messages.groupBy { it.convo }) {
+            val newest = msgs.maxOf { it.at }
+            val mark = Seen.mark(ctx, convo)
+            val fresh = if (mark == null) {
+                // First time this conversation is seen: only its latest messages, not its backlog
+                msgs.filter { newest - it.at <= 10 * 60_000L }
+            } else {
+                msgs.filter { it.at > mark }
+            }
+            Seen.setMark(ctx, convo, maxOf(mark ?: 0L, newest))
+            fresh.sortedBy { it.at }.forEach { onMessage(ctx, it) }
+        }
+    }
+
+    private fun onMessage(ctx: Context, msg: ChatMessage) {
         val now = System.currentTimeMillis()
         if (now - msg.at > 2 * DAY) return
         if (!Seen.firstTime(ctx, msg)) return
@@ -39,8 +59,12 @@ object PlanEngine {
         val zone = ZoneId.systemDefault()
         val sentAt = LocalDateTime.ofInstant(Instant.ofEpochMilli(msg.at), zone)
         val cues = PlanDetector.read(msg.text, sentAt.toLocalDate(), MyWordStore.words.value)
-        val chatKey = "${msg.source}|${msg.chat}"
-        val before = recent[chatKey].orEmpty().filter { msg.at - it.msg.at in 0..(90 * 60_000L) }
+        val chatKey = msg.convo
+        // Earlier messages that could be part of the same plan: recent, and not already in a plan
+        // (including ones you've binned, so they don't come back)
+        val before = recent[chatKey].orEmpty()
+            .filter { msg.at - it.msg.at in 0..(45 * 60_000L) }
+            .filterNot { inAPlan(it.msg) }
         remember(chatKey, Recent(msg, cues))
         if (cues.automated) return
 
@@ -173,6 +197,10 @@ object PlanEngine {
         if (SettingsStore.settings.value.notifyNew) Notifier.newPlan(ctx, plan)
     }
 
+    private fun inAPlan(m: ChatMessage): Boolean = PlanStore.plans.value.any { p ->
+        p.source == m.source && p.chat == m.chat && p.lines.any { it.at == m.at && it.text == m.text }
+    }
+
     private fun remember(key: String, r: Recent) {
         val q = recent.getOrPut(key) { ArrayDeque() }
         q.addLast(r)
@@ -181,22 +209,57 @@ object PlanEngine {
     }
 }
 
-/** Remembers which messages have been read, because chat apps re-post old messages with each new one. */
+/**
+ * Remembers what has already been read, because chat apps re-post old messages with each new one.
+ * Keys don't use names, which can change, only the conversation, the time and the words.
+ */
 object Seen {
+    private const val SIX_HOURS = 6 * 3600_000L
     private val keys = LinkedHashSet<String>()
+    /** Words recently read in each conversation, and when; catches re-posts with a new time. */
+    private val texts = LinkedHashMap<String, Long>()
     private var loaded = false
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("seen", Context.MODE_PRIVATE)
+
+    private fun load(ctx: Context) {
+        if (loaded) return
+        val p = prefs(ctx)
+        keys += p.getString("keys2", "").orEmpty().split('\n').filter { it.isNotEmpty() }
+        p.getString("texts", "").orEmpty().split('\n').forEach { line ->
+            val i = line.lastIndexOf('@')
+            if (i > 0) line.substring(i + 1).toLongOrNull()?.let { texts[line.substring(0, i)] = it }
+        }
+        loaded = true
+    }
 
     @Synchronized
     fun firstTime(ctx: Context, msg: ChatMessage): Boolean {
-        val prefs = ctx.getSharedPreferences("seen", Context.MODE_PRIVATE)
-        if (!loaded) {
-            keys += prefs.getString("keys", "").orEmpty().split('\n').filter { it.isNotEmpty() }
-            loaded = true
-        }
-        val key = "${msg.source}|${msg.chat}|${msg.sender}|${msg.at}|${msg.text.hashCode()}"
-        if (!keys.add(key)) return false
-        while (keys.size > 500) keys.remove(keys.first())
-        prefs.edit().putString("keys", keys.joinToString("\n")).apply()
-        return true
+        load(ctx)
+        val words = msg.text.trim().lowercase().replace(Regex("\\s+"), " ").hashCode()
+        val key = "${msg.convo}|${msg.at}|$words"
+        val textKey = "${msg.convo}|$words"
+        if (key in keys) return false
+        val lastSeen = texts[textKey]
+        keys += key
+        texts[textKey] = msg.at
+        while (keys.size > 1000) keys.remove(keys.first())
+        val cutoff = System.currentTimeMillis() - 2 * SIX_HOURS
+        texts.entries.removeAll { it.value < cutoff }
+        prefs(ctx).edit()
+            .putString("keys2", keys.joinToString("\n"))
+            .putString("texts", texts.entries.joinToString("\n") { "${it.key}@${it.value}" })
+            .apply()
+        return lastSeen == null || kotlin.math.abs(msg.at - lastSeen) > SIX_HOURS
+    }
+
+    /** The time of the newest message already read from a conversation. */
+    @Synchronized
+    fun mark(ctx: Context, convo: String): Long? =
+        prefs(ctx).getLong("mark|$convo", -1L).takeIf { it >= 0 }
+
+    @Synchronized
+    fun setMark(ctx: Context, convo: String, at: Long) {
+        prefs(ctx).edit().putLong("mark|$convo", at).apply()
     }
 }

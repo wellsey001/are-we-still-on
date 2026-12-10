@@ -151,9 +151,12 @@ fun HomeScreen(request: OpenRequest?, resumeCount: Int, onRequestHandled: () -> 
             if (i != null) ctx.startActivity(i) else toast("Couldn't open ${plan.source.label}")
         },
         stillOn = { PlanActions.setStatus(it, Status.On) },
+        // Deleting only clears the card: anything in your calendar stays there.
+        // "Remove from calendar" (under More) is the only thing that takes an event out.
         delete = { plan ->
-            plan.eventId?.let { PlanActions.removeFromCalendar(ctx, plan) }
             PlanActions.delete(ctx, plan)
+            Notifier.cancel(ctx, plan)
+            if (plan.eventId != null) toast("Deleted. It's still in your calendar")
         },
     )
 

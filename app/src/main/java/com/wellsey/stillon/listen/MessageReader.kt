@@ -18,6 +18,8 @@ data class ChatMessage(
     val text: String,
     val at: Long,
     val fromMe: Boolean,
+    /** Stays the same for a conversation even when its title changes ("Lads (3 messages)"). */
+    val convo: String,
 )
 
 /** Pulls chat messages out of chat-app notifications (WhatsApp, Instagram, Messenger, texts and others). */
@@ -66,16 +68,17 @@ object MessageReader {
         val out = mutableListOf<ChatMessage>()
         if (style != null && style.messages.isNotEmpty()) {
             val me = style.user.name?.toString()?.takeIf { it.isNotBlank() } ?: "You"
-            val chat = style.conversationTitle?.toString()?.takeIf { it.isNotBlank() }
-                ?: title?.let(::cleanTitle)
+            val chat = (style.conversationTitle?.toString()?.takeIf { it.isNotBlank() } ?: title)
+                ?.let(::cleanTitle)?.takeIf { it.isNotBlank() }
                 ?: return emptyList()
+            val convo = convoId(sbn, chat)
             for (m in style.messages) {
                 val text = m.text?.toString()?.trim().orEmpty()
                 if (text.isEmpty() || noise.matches(text)) continue
                 val person = m.person
                 val fromMe = person == null || person.key == style.user.key && person.key != null
                 val sender = if (fromMe) me else person?.name?.toString()?.takeIf { it.isNotBlank() } ?: chat
-                out += ChatMessage(source, sbn.packageName, chat, sender, text, m.timestamp.takeIf { it > 0 } ?: sbn.postTime, fromMe)
+                out += ChatMessage(source, sbn.packageName, chat, sender, text, m.timestamp.takeIf { it > 0 } ?: sbn.postTime, fromMe, convo)
             }
         } else if (!source.needsChatLayout) {
             // Apps that don't use the messaging layout: the title is the person, the text is the message
@@ -83,11 +86,18 @@ object MessageReader {
                 ?.toString()?.trim().orEmpty()
             val who = title?.let(::cleanTitle) ?: return emptyList()
             if (text.isEmpty() || noise.matches(text)) return emptyList()
-            out += ChatMessage(source, sbn.packageName, who, who, text, n.`when`.takeIf { it > 0 } ?: sbn.postTime, false)
+            out += ChatMessage(source, sbn.packageName, who, who, text, n.`when`.takeIf { it > 0 } ?: sbn.postTime, false, convoId(sbn, who))
         }
         return out
     }
 
-    /** WhatsApp titles like "Dave (3 messages)" or "Lads: Dave". */
-    private fun cleanTitle(t: String): String = t.replace(Regex("\\s*\\(\\d+ (?:new )?messages?\\)$"), "").trim()
+    /** WhatsApp titles like "Dave (3 messages)" or "Lads (2 new messages)". */
+    private fun cleanTitle(t: String): String =
+        t.replace(Regex("\\s*[(\\[]\\d+ (?:new )?messages?[)\\]]$", RegexOption.IGNORE_CASE), "").trim()
+
+    /** Chat apps give each conversation a shortcut id that doesn't change; fall back to its name. */
+    private fun convoId(sbn: StatusBarNotification, chat: String): String {
+        val shortcut = sbn.notification?.shortcutId?.takeIf { it.isNotBlank() }
+        return "${sbn.packageName}|${shortcut ?: chat}"
+    }
 }
