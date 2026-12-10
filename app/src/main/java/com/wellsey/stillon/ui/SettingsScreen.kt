@@ -2,6 +2,7 @@ package com.wellsey.stillon.ui
 
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -62,6 +64,8 @@ import com.wellsey.stillon.ui.theme.LocalColors
 import com.wellsey.stillon.ui.theme.ThemeChoice
 import com.wellsey.stillon.ui.theme.ThemeStore
 import java.time.LocalDateTime
+
+private const val RELEASES_URL = "https://github.com/wellsey001/are-we-still-on/releases/latest"
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -194,6 +198,30 @@ fun SettingsScreen(resumeCount: Int, onBack: () -> Unit) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill("Forget binned plans") { PlanStore.clearDismissed() }
                 Pill("Forget everything") { confirmClear = true }
+            }
+        }
+
+        Section("Updates") {
+            val version = remember {
+                try {
+                    ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            Text(
+                "You have version ${version ?: "unknown"}. This opens the latest release on GitHub: if its number is " +
+                    "higher, tap AreWeStillOn.apk there to update. The app itself never goes online.",
+                color = t.dim,
+                style = TextStyle(fontSize = 14.sp),
+            )
+            FlowRow {
+                Pill("Check for updates", Icons.AutoMirrored.Rounded.OpenInNew, primary = true) {
+                    try {
+                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(RELEASES_URL)))
+                    } catch (_: Exception) {
+                    }
+                }
             }
         }
 

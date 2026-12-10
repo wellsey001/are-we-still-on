@@ -30,6 +30,8 @@
 3. **If the switch is greyed out** or you see "Restricted setting": Android blocks this for apps installed from a download. Go back, tap **Open App info**, tap **⋮** at the top right, choose **Allow restricted settings**, and try step 2 again.
 4. Allow notifications. Calendar access is optional: it's asked for the first time you tap *Add to calendar*.
 
+**Updating:** *Settings → Updates → Check for updates* shows your version and opens the latest release here, so you can compare and tap the APK if there's a newer one. The app never goes online itself.
+
 **On Oppo / ColorOS:** if plans stop appearing after a while, go to *Settings → Battery → Are We Still On?* and allow background activity.
 
 ## Good to know
