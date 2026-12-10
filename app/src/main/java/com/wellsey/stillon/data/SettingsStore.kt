@@ -16,6 +16,8 @@ data class Settings(
     val calendarId: Long = -1,
     /** How long calendar events last when a plan has a time. */
     val eventHours: Int = 2,
+    /** Hours before a plan to ask "are we still on?"; 0 means no reminders. */
+    val reminderHours: Int = 3,
 ) {
     fun watches(source: Source) = source !in off
 }
@@ -37,6 +39,7 @@ object SettingsStore {
             notifyChanges = p.getBoolean("notifyChanges", d.notifyChanges),
             calendarId = p.getLong("calendarId", d.calendarId),
             eventHours = p.getInt("eventHours", d.eventHours),
+            reminderHours = p.getInt("reminderHours", d.reminderHours),
         )
     }
 
@@ -49,6 +52,7 @@ object SettingsStore {
             ?.putBoolean("notifyChanges", s.notifyChanges)
             ?.putLong("calendarId", s.calendarId)
             ?.putInt("eventHours", s.eventHours)
+            ?.putInt("reminderHours", s.reminderHours)
             ?.apply()
     }
 }

@@ -20,6 +20,8 @@ data class ChatMessage(
     val fromMe: Boolean,
     /** Stays the same for a conversation even when its title changes ("Lads (3 messages)"). */
     val convo: String,
+    /** From a group chat rather than a one-to-one chat. */
+    val group: Boolean = false,
 )
 
 /** Pulls chat messages out of chat-app notifications (WhatsApp, Instagram, Messenger, texts and others). */
@@ -72,13 +74,14 @@ object MessageReader {
                 ?.let(::cleanTitle)?.takeIf { it.isNotBlank() }
                 ?: return emptyList()
             val convo = convoId(sbn, chat)
+            val group = style.isGroupConversation
             for (m in style.messages) {
                 val text = m.text?.toString()?.trim().orEmpty()
                 if (text.isEmpty() || noise.matches(text)) continue
                 val person = m.person
                 val fromMe = person == null || person.key == style.user.key && person.key != null
                 val sender = if (fromMe) me else person?.name?.toString()?.takeIf { it.isNotBlank() } ?: chat
-                out += ChatMessage(source, sbn.packageName, chat, sender, text, m.timestamp.takeIf { it > 0 } ?: sbn.postTime, fromMe, convo)
+                out += ChatMessage(source, sbn.packageName, chat, sender, text, m.timestamp.takeIf { it > 0 } ?: sbn.postTime, fromMe, convo, group)
             }
         } else if (!source.needsChatLayout) {
             // Apps that don't use the messaging layout: the title is the person, the text is the message

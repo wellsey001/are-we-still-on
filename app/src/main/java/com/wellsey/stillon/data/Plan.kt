@@ -48,6 +48,9 @@ enum class Status(val label: String) {
     Off("Might be off"),
 }
 
+/** Whether someone in a group chat is coming. */
+enum class Rsvp(val mark: String) { In("✓"), Maybe("?"), Out("✗") }
+
 /** One message quoted on a plan's card. */
 data class Line(val sender: String, val text: String, val at: Long)
 
@@ -72,4 +75,12 @@ data class Plan(
     val updated: Long,
     /** The calendar event made for this plan, if any. */
     val eventId: Long? = null,
+    /** Found in a group chat, so who's coming is tracked person by person. */
+    val group: Boolean = false,
+    /** Who's said they're in, maybe or out, by name, in the order they answered. */
+    val people: Map<String, Rsvp> = emptyMap(),
+    /** The reminder time already sent for this plan, so it isn't sent twice (or is sent again if the plan moves). */
+    val remindedFor: Long? = null,
+    /** Who suggested it; in a group, only they can call the whole thing off. */
+    val organiser: String? = null,
 )

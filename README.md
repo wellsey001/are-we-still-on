@@ -18,6 +18,9 @@
 - **Spots plans.** When a message has a day or time ("Friday", "tomorrow", "half 7", "the 19th") *and* something to do or plan-ish words ("drinks", "cinema", "let's", "fancy", "booked"), it becomes a card under *Just spotted*, and you get a notification.
 - **Reads a few messages together.** "fancy the cinema?" followed by "thursday 7.30?" is one plan.
 - **Keeps up with changes.** "Make it 8 instead" moves the plan (and its calendar event). "Can't make it, sorry" marks it *Might be off* and asks you: are we still on? "Sounds good, see you then" marks it *Confirmed*.
+- **Who's coming.** In group chats, each card shows who's in, who's a maybe and who's out ("Dave, Sam ✓ · Jo ? · Max ✗"). One person dropping out doesn't call the plan off; only whoever suggested it can.
+- **Reminders on the day.** A few hours before a plan you've kept, you get "Are we still on?" with buttons to open the chat or mark it off. Choose how far ahead (or switch it off) in Settings.
+- **Home-screen widget.** *Coming up* shows your next three plans; tap one to jump to it.
 - **One-tap calendar.** *Add to calendar* works straight from the notification once calendar access is on, so plans show up in Sundial or any calendar app.
 - **Your group's lingo.** *Settings → My words* lets you teach it your own names: "spoons" means Wetherspoons (and usually drinks), "the usual" means curry, "you out?" means someone's making plans, or "standup" means it's never a plan.
 - **Pick your apps.** WhatsApp, Instagram DMs, Messenger, texts, Telegram, Signal and Discord, each with its own switch in Settings. For Instagram it only reads direct messages, not likes or comments.

@@ -60,6 +60,7 @@ import com.wellsey.stillon.data.Source
 import com.wellsey.stillon.detect.Cues
 import com.wellsey.stillon.detect.PlanDetector
 import com.wellsey.stillon.listen.ChatListener
+import com.wellsey.stillon.notify.Reminders
 import com.wellsey.stillon.ui.theme.LocalColors
 import com.wellsey.stillon.ui.theme.ThemeChoice
 import com.wellsey.stillon.ui.theme.ThemeStore
@@ -133,6 +134,20 @@ fun SettingsScreen(resumeCount: Int, onBack: () -> Unit) {
             Toggle("A plan changes or might be off", "“Make it 8 instead”, “can't make it, sorry”", s.notifyChanges) { v ->
                 SettingsStore.update { it.copy(notifyChanges = v) }
             }
+            Text("Remind me on the day: “are we still on?”", color = t.dim, style = TextStyle(fontSize = 13.sp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0 to "Off", 1 to "1 hour before", 2 to "2 hours", 3 to "3 hours", 5 to "5 hours").forEach { (h, label) ->
+                    Pill(label, primary = s.reminderHours == h) {
+                        SettingsStore.update { it.copy(reminderHours = h) }
+                        Reminders.sync(ctx)
+                    }
+                }
+            }
+            Text(
+                "For plans you've kept or added to your calendar. Plans with no time get theirs at 10am.",
+                color = t.faint,
+                style = TextStyle(fontSize = 12.sp),
+            )
         }
 
         Section("Calendar") {

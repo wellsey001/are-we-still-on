@@ -8,6 +8,7 @@ import com.wellsey.stillon.data.MyWordStore
 import com.wellsey.stillon.data.Plan
 import com.wellsey.stillon.data.PlanStore
 import com.wellsey.stillon.data.Review
+import com.wellsey.stillon.data.Rsvp
 import com.wellsey.stillon.data.SettingsStore
 import com.wellsey.stillon.data.Status
 import com.wellsey.stillon.detect.Cues
@@ -111,10 +112,28 @@ object PlanEngine {
         }
 
         if (cues.cancel) {
+            // In a group, one person dropping out doesn't call the plan off; only the organiser can
+            if (open.group && msg.sender != open.organiser) {
+                val updated = PlanStore.update(open.id) {
+                    it.copy(people = answer(it.people, msg.sender, Rsvp.Out), lines = (it.lines + line).takeLast(4))
+                } ?: return true
+                if (settings.notifyChanges) Notifier.droppedOut(ctx, updated, msg.sender, msg.text)
+                return true
+            }
             val updated = PlanStore.update(open.id) {
-                it.copy(status = Status.Off, note = "${msg.sender}: “${msg.text}”", lines = (it.lines + line).takeLast(4))
+                it.copy(
+                    status = Status.Off, note = "${msg.sender}: “${msg.text}”", lines = (it.lines + line).takeLast(4),
+                    people = if (it.group) answer(it.people, msg.sender, Rsvp.Out) else it.people,
+                )
             } ?: return true
             if (settings.notifyChanges) Notifier.mightBeOff(ctx, updated, msg.sender, msg.text)
+            return true
+        }
+
+        if (cues.maybe && open.group) {
+            PlanStore.update(open.id) {
+                it.copy(people = answer(it.people, msg.sender, Rsvp.Maybe), lines = (it.lines + line).takeLast(4))
+            }
             return true
         }
 
@@ -152,9 +171,15 @@ object PlanEngine {
             return true
         }
 
-        if (cues.confirm && open.status != Status.Confirmed) {
+        if (cues.confirm) {
+            if (!open.group && open.status == Status.Confirmed) return true
             PlanStore.update(open.id) {
-                it.copy(status = Status.Confirmed, note = null, lines = (it.lines + line).takeLast(4))
+                it.copy(
+                    status = if (it.status == Status.Off && it.group) Status.Off else Status.Confirmed,
+                    note = if (it.status == Status.Off && it.group) it.note else null,
+                    lines = (it.lines + line).takeLast(4),
+                    people = if (it.group) answer(it.people, msg.sender, Rsvp.In) else it.people,
+                )
             }
             return true
         }
@@ -190,12 +215,19 @@ object PlanEngine {
             time = time,
             place = Format.place(cues.place, msg.sender, msg.fromMe),
             lines = messages.map { Line(it.sender, it.text, it.at) },
+            group = msg.group,
+            organiser = messages.first().sender,
+            people = if (msg.group) mapOf(messages.first().sender to Rsvp.In) else emptyMap(),
             created = now,
             updated = now,
         )
         PlanStore.add(plan)
         if (SettingsStore.settings.value.notifyNew) Notifier.newPlan(ctx, plan)
     }
+
+    /** Records someone's latest answer, moving them to the end so the list reads in answer order. */
+    private fun answer(people: Map<String, Rsvp>, who: String, r: Rsvp): Map<String, Rsvp> =
+        LinkedHashMap(people).apply { remove(who); put(who, r) }
 
     private fun inAPlan(m: ChatMessage): Boolean = PlanStore.plans.value.any { p ->
         p.source == m.source && p.chat == m.chat && p.lines.any { it.at == m.at && it.text == m.text }

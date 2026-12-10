@@ -16,7 +16,8 @@ class PlanActionReceiver : BroadcastReceiver() {
         const val DISMISS = "com.wellsey.stillon.DISMISS"
         const val UNCALENDAR = "com.wellsey.stillon.UNCALENDAR"
         const val STILL_ON = "com.wellsey.stillon.STILL_ON"
-        val ALL = listOf(ADD, DISMISS, UNCALENDAR, STILL_ON)
+        const val CALL_OFF = "com.wellsey.stillon.CALL_OFF"
+        val ALL = listOf(ADD, DISMISS, UNCALENDAR, STILL_ON, CALL_OFF)
     }
 
     override fun onReceive(ctx: Context, intent: Intent) {
@@ -36,6 +37,7 @@ class PlanActionReceiver : BroadcastReceiver() {
             DISMISS -> PlanActions.dismiss(ctx, plan)
             UNCALENDAR -> PlanActions.removeFromCalendar(ctx, plan)
             STILL_ON -> PlanActions.setStatus(plan, Status.On)
+            CALL_OFF -> PlanActions.setStatus(plan, Status.Off)
         }
     }
 }

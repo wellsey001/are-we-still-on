@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.wellsey.stillon.data.Format
 import com.wellsey.stillon.data.Plan
 import com.wellsey.stillon.data.Review
+import com.wellsey.stillon.data.Rsvp
 import com.wellsey.stillon.data.Status
 import com.wellsey.stillon.ui.theme.LocalColors
 
@@ -93,6 +95,7 @@ fun PlanCard(plan: Plan, actions: CardActions, past: Boolean = false, highlight:
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Detail(Icons.Rounded.Schedule, Format.whenOf(plan))
             plan.place?.let { Detail(Icons.Rounded.Place, it) }
+            if (plan.group && plan.people.isNotEmpty()) Detail(Icons.Rounded.Group, whoIsComing(plan))
             if (plan.eventId != null) Detail(Icons.Rounded.EventAvailable, "In your calendar", t.good)
         }
 
@@ -149,6 +152,12 @@ fun PlanCard(plan: Plan, actions: CardActions, past: Boolean = false, highlight:
         }
     }
 }
+
+/** "Dave, Sam ✓ · Jo ? · Max ✗" */
+private fun whoIsComing(plan: Plan): String =
+    listOf(Rsvp.In, Rsvp.Maybe, Rsvp.Out).mapNotNull { r ->
+        plan.people.filterValues { it == r }.keys.takeIf { it.isNotEmpty() }?.joinToString(", ")?.let { "$it ${r.mark}" }
+    }.joinToString(" · ")
 
 @Composable
 private fun MoreMenu(plan: Plan, actions: CardActions) {

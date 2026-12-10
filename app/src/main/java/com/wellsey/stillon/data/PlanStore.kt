@@ -16,6 +16,10 @@ object PlanStore {
     private val _plans = MutableStateFlow<List<Plan>>(emptyList())
     val plans: StateFlow<List<Plan>> = _plans
 
+    /** Called after every change, e.g. to reschedule reminders and refresh the widget. */
+    @Volatile
+    var onChange: (() -> Unit)? = null
+
     @Synchronized
     fun init(ctx: Context) {
         if (file != null) return
@@ -78,6 +82,11 @@ object PlanStore {
         val cutoff = System.currentTimeMillis() - 90 * DAY
         val kept = list.filter { it.updated > cutoff }.sortedBy { it.created }
         _plans.value = kept
+        try {
+            onChange?.invoke()
+        } catch (e: Exception) {
+            Log.w("StillOn", "Plan change hook failed", e)
+        }
         val f = file ?: return
         try {
             val tmp = File(f.parentFile, "plans.json.tmp")
@@ -106,6 +115,12 @@ object PlanStore {
                 put("created", p.created)
                 put("updated", p.updated)
                 put("eventId", p.eventId ?: JSONObject.NULL)
+                put("group", p.group)
+                put("people", JSONArray().apply {
+                    p.people.forEach { (name, r) -> put(JSONObject().put("name", name).put("rsvp", r.name)) }
+                })
+                put("remindedFor", p.remindedFor ?: JSONObject.NULL)
+                put("organiser", p.organiser ?: JSONObject.NULL)
                 put("lines", JSONArray().apply {
                     p.lines.forEach { l ->
                         put(JSONObject().put("sender", l.sender).put("text", l.text).put("at", l.at))
@@ -139,11 +154,22 @@ object PlanStore {
                 created = o.getLong("created"),
                 updated = o.getLong("updated"),
                 eventId = if (o.isNull("eventId")) null else o.getLong("eventId"),
+                group = o.optBoolean("group", false),
+                people = (o.optJSONArray("people") ?: JSONArray()).let { arr ->
+                    val m = LinkedHashMap<String, Rsvp>()
+                    for (j in 0 until arr.length()) {
+                        val pj = arr.getJSONObject(j)
+                        Rsvp.entries.firstOrNull { it.name == pj.optString("rsvp") }?.let { m[pj.getString("name")] = it }
+                    }
+                    m
+                },
+                remindedFor = if (o.isNull("remindedFor") || !o.has("remindedFor")) null else o.getLong("remindedFor"),
+                organiser = o.str("organiser"),
             )
         } catch (e: Exception) {
             null
         }
     }
 
-    private fun JSONObject.str(key: String): String? = if (isNull(key)) null else optString(key).takeIf { it.isNotEmpty() }
+    private fun JSONObject.str(key: String): String? = if (!has(key) || isNull(key)) null else optString(key).takeIf { it.isNotEmpty() }
 }

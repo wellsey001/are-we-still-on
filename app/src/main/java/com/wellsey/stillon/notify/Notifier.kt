@@ -18,6 +18,7 @@ import com.wellsey.stillon.data.Plan
 object Notifier {
     private const val NEW = "new_plans"
     private const val CHANGES = "plan_changes"
+    private const val REMINDERS = "plan_reminders"
 
     fun createChannels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
@@ -29,6 +30,11 @@ object Notifier {
         nm.createNotificationChannel(
             NotificationChannel(CHANGES, "Changes and call-offs", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "When a plan moves, or someone can't make it"
+            }
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(REMINDERS, "Reminders on the day", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "A nudge a few hours before a plan: are we still on?"
             }
         )
     }
@@ -71,6 +77,42 @@ object Notifier {
             )
         if (plan.eventId != null) b.addAction(0, "Remove from calendar", broadcast(ctx, plan, PlanActionReceiver.UNCALENDAR))
         b.addAction(0, "It's still on", broadcast(ctx, plan, PlanActionReceiver.STILL_ON))
+        post(ctx, plan, b)
+    }
+
+    /** "Jo can't make Drinks with Lads" (group plans, someone other than the organiser). */
+    fun droppedOut(ctx: Context, plan: Plan, sender: String, text: String) {
+        val coming = plan.people.filterValues { it == com.wellsey.stillon.data.Rsvp.In }.keys
+        val b = base(ctx, CHANGES, plan)
+            .setContentTitle("$sender can't make ${plan.title}")
+            .setContentText(if (coming.isEmpty()) "“$text”" else "Still coming: ${coming.joinToString(", ")}")
+            .setStyle(
+                NotificationCompat.BigTextStyle().bigText(
+                    "“$text”" + if (coming.isEmpty()) "" else "\nStill coming: ${coming.joinToString(", ")}"
+                )
+            )
+        post(ctx, plan, b)
+    }
+
+    /** "Are we still on? Drinks with Dave at 8pm". */
+    fun reminder(ctx: Context, plan: Plan) {
+        val details = listOfNotNull(Format.whenOf(plan), plan.place?.let { "at $it" }).joinToString(" · ")
+        val coming = plan.people.filterValues { it == com.wellsey.stillon.data.Rsvp.In }.keys
+        val b = base(ctx, REMINDERS, plan)
+            .setContentTitle("Are we still on? ${plan.title}")
+            .setContentText(details)
+            .setStyle(
+                NotificationCompat.BigTextStyle().bigText(
+                    details + if (coming.isEmpty()) "" else "\nComing: ${coming.joinToString(", ")}"
+                )
+            )
+        ctx.packageManager.getLaunchIntentForPackage(plan.pkg)?.let { chat ->
+            val pi = PendingIntent.getActivity(
+                ctx, idFor(plan) * 8 + 7, chat, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            b.addAction(0, "Open ${plan.source.label}", pi)
+        }
+        b.addAction(0, "It's off", broadcast(ctx, plan, PlanActionReceiver.CALL_OFF))
         post(ctx, plan, b)
     }
 

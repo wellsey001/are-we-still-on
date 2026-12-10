@@ -28,6 +28,8 @@ data class Cues(
     val cancel: Boolean = false,
     /** "sounds good", "see you then", "I'm in"… */
     val confirm: Boolean = false,
+    /** "maybe", "might come", "not sure yet"… */
+    val maybe: Boolean = false,
     /** Talks about something that already happened ("last night", "yesterday"). */
     val past: Boolean = false,
     /** Codes, delivery texts and other messages from machines. */
@@ -139,6 +141,11 @@ object PlanDetector {
             "go\\s+on\\s+then|sorted)\\b"
     )
 
+    private val maybeWords = Regex(
+        "\\b(?:maybe|might\\s+(?:come|make\\s+it|be\\s+there|join|pop)|possibly|not\\s+sure|tbc|depends|" +
+            "probably\\s+not|we'?ll\\s+see|let\\s+(?:you|u)\\s+know|touch\\s+and\\s+go)\\b"
+    )
+
     private val pastWords = Regex(
         "\\b(?:yesterday|last\\s+(?:night|week|weekend|mon|tues|wednes|thurs|fri|satur|sun)\\w*|" +
             "earlier\\s+today|the\\s+other\\s+(?:day|night)|" +
@@ -178,7 +185,8 @@ object PlanDetector {
             planWords = planWords.containsMatchIn(lower) || mine.any { it.kind == MyWord.Kind.PlanWord },
             change = changeWords.containsMatchIn(lower),
             cancel = cancelWords.containsMatchIn(lower),
-            confirm = confirmWords.containsMatchIn(lower) && !lower.trimEnd().endsWith("?"),
+            confirm = confirmWords.containsMatchIn(lower) && !lower.trimEnd().endsWith("?") && !maybeWords.containsMatchIn(lower),
+            maybe = maybeWords.containsMatchIn(lower),
             past = past,
             automated = automatedWords.containsMatchIn(lower),
             question = lower.contains('?'),
@@ -199,6 +207,7 @@ object PlanDetector {
         change = later.change,
         cancel = later.cancel,
         confirm = later.confirm,
+        maybe = later.maybe,
         past = later.past,
         automated = earlier.automated || later.automated,
         question = later.question,

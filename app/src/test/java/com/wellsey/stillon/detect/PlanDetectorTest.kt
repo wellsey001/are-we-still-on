@@ -201,4 +201,23 @@ class PlanDetectorTest {
         assertFalse(MyWord("spoons", MyWord.Kind.Place).isValid)
         assertFalse(MyWord(" ", MyWord.Kind.PlanWord).isValid)
     }
+
+    // ---------- Who's coming ----------
+
+    @Test fun maybeIsNotYes() {
+        val c = read("maybe, I'll let you know")
+        assertTrue(c.maybe)
+        assertFalse(c.confirm)
+    }
+
+    @Test fun inIsYes() {
+        val c = read("I'm in 🍻")
+        assertTrue(c.confirm)
+        assertFalse(c.maybe)
+    }
+
+    @Test fun mightComeIsMaybe() {
+        assertTrue(read("might come for one").maybe)
+        assertTrue(read("not sure yet, depends on work").maybe)
+    }
 }
