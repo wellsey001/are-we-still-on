@@ -220,4 +220,29 @@ class PlanDetectorTest {
         assertTrue(read("might come for one").maybe)
         assertTrue(read("not sure yet, depends on work").maybe)
     }
+
+    // ---------- After a night out ----------
+
+    @Test fun thanksForTonightIsNotAPlan() {
+        val c = read(
+            "It was great to see you tonight, man! Hope you had a great time and don't feel too bad " +
+                "tomorrow 🤣. Take it easy and we'll see you soon! Xx"
+        )
+        assertTrue(c.past)
+        assertFalse(c.isPlan)
+    }
+
+    @Test fun seeYouSoonIsAGoodbye() {
+        assertFalse(read("see you soon!").planWords)
+        assertFalse(read("see ya later mate").planWords)
+        assertTrue(read("see you tomorrow at 7").isPlan)
+    }
+
+    @Test fun afterwardsButMakingANewPlan() {
+        assertTrue(read("great seeing you tonight! same again friday at 8?").isPlan)
+    }
+
+    @Test fun getHomeSafe() {
+        assertFalse(read("get home safe! drinks were class tonight").isPlan)
+    }
 }

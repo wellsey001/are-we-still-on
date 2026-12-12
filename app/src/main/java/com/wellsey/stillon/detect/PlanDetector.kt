@@ -111,7 +111,7 @@ object PlanDetector {
 
     private val planWords = Regex(
         "\\b(?:let'?s|shall\\s+(?:we|i)|fancy|wanna|want\\s+to|up\\s+for|(?:you|u|ya)\\s+free|" +
-            "free\\s+(?:on|this|tonight|tomorrow|for|at)|meet(?:ing)?(?:\\s+up)?|see\\s+(?:you|ya|u)|cya|" +
+            "free\\s+(?:on|this|tonight|tomorrow|for|at)|meet(?:ing)?(?:\\s+up)?|see\\s+(?:you|ya|u)(?!\\s+(?:soon|later|again|around|sometime|some\\s+time|in\\s+a\\s+bit|x+\\b|mate|man|bro|pal|babe|hun|lad))|" +
             "pick\\s+(?:you|u)\\s+up|(?:come|coming|pop|popping)\\s+(?:round|over)|book(?:ed|ing)?|" +
             "table\\s+for|tickets?|plans?|catch\\s*up|hang\\s+out|link\\s+up|join\\s+us|coming\\s+to|" +
             "still\\s+on|be\\s+there|count\\s+me\\s+in|head(?:ing)?\\s+(?:out|to|over|down)|" +
@@ -146,6 +146,21 @@ object PlanDetector {
             "probably\\s+not|we'?ll\\s+see|let\\s+(?:you|u)\\s+know|touch\\s+and\\s+go)\\b"
     )
 
+    /**
+     * Things you say after a night out. "Tonight" and "tomorrow" in these messages are about
+     * the night that just happened ("great to see you tonight", "don't feel too bad tomorrow").
+     */
+    private val afterwardsWords = Regex(
+        "\\b(?:(?:great|good|nice|lovely|class|mint|amazing|brilliant)\\s+(?:to\\s+)?see(?:ing)?\\s+(?:you|ya|u|everyone|you\\s+all)|" +
+            "hope\\s+(?:you|u|ya)\\s+(?:had|got\\s+home|enjoyed)|(?:had|have)\\s+(?:a|such\\s+a)\\s+(?:great|good|lovely|fun|class|top)\\s+(?:time|night|day)|" +
+            "thanks?\\s+(?:you\\s+)?(?:for|4)\\s+(?:tonight|today|coming|having\\s+us|a\\s+(?:great|good|lovely))|" +
+            "(?:don'?t|dont)\\s+feel\\s+too\\s+bad|get\\s+home\\s+(?:safe|ok)|did\\s+(?:you|u)\\s+get\\s+home|" +
+            "what\\s+a\\s+(?:night|day|laugh)|cracking\\s+night|top\\s+night)\\b"
+    )
+    private val relativeDay = Regex("^(?:today|tonight|tonite|2nite|this\\s+(?:evening|afternoon|morning)|later\\s+today|tomorrow|tmrw|tmr|tmoz|tomoz|tomorow|tommorow|tommorrow|2moro|2morrow|2mrw)$")
+
+    private val relativeDayWords = Regex("\\b(?:today|tonight|tonite|2nite|this\\s+(?:evening|afternoon|morning)|later\\s+today|tomorrow|tmrw|tmr|tmoz|tomoz|tomorow|tommorow|tommorrow|2moro|2morrow|2mrw)\\b")
+
     private val pastWords = Regex(
         "\\b(?:yesterday|last\\s+(?:night|week|weekend|mon|tues|wednes|thurs|fri|satur|sun)\\w*|" +
             "earlier\\s+today|the\\s+other\\s+(?:day|night)|" +
@@ -172,9 +187,24 @@ object PlanDetector {
         val myPlace = mine.firstOrNull { it.kind == MyWord.Kind.Place }
         val myActivity = mine.firstOrNull { it.kind == MyWord.Kind.Activity }?.meaning
             ?: myPlace?.alsoActivity?.takeIf { it.isNotBlank() }
-        val (date, dateWords) = findDate(lower, today) ?: (null to null)
+        var (date, dateWords) = findDate(lower, today) ?: (null to null)
+        val afterwards = afterwardsWords.containsMatchIn(lower)
+        if (afterwards && dateWords != null && relativeDay.matches(dateWords.trim())) {
+            // "great seeing you tonight! same again friday?": tonight was the night out, friday is the plan
+            val withoutRelative = lower.replace(relativeDayWords, " ")
+            val proper = findDate(withoutRelative, today)
+            if (proper != null) {
+                date = proper.first
+                dateWords = proper.second
+            }
+        }
         val (time, timeWords) = findTime(lower) ?: (null to null)
-        val past = pastWords.containsMatchIn(lower) && date == null
+        // About the past: "last night was class" (no day mentioned), or an after-the-night message where
+        // the only day is "tonight"/"tomorrow". A proper day still counts: "great seeing you, same again friday?"
+        val words = dateWords
+        val onlyRelativeDay = words == null || relativeDay.matches(words.trim())
+        val past = (pastWords.containsMatchIn(lower) && date == null) ||
+            (afterwards && onlyRelativeDay)
         return Cues(
             date = date,
             dateWords = dateWords,
