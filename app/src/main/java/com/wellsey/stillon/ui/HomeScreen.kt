@@ -151,6 +151,16 @@ fun HomeScreen(request: OpenRequest?, resumeCount: Int, onRequestHandled: () -> 
             if (i != null) ctx.startActivity(i) else toast("Couldn't open ${plan.source.label}")
         },
         stillOn = { PlanActions.setStatus(it, Status.On) },
+        replaceClash = { plan ->
+            Notifier.cancel(ctx, plan)
+            if (PlanActions.replaceClash(ctx, plan)) toast("Replaced in your calendar")
+            else toast("Couldn't change that event (it may be read-only). Try Ignore, or edit it in your calendar")
+        },
+        ignoreClash = { plan ->
+            Notifier.cancel(ctx, plan)
+            PlanActions.ignoreClash(plan)
+            toast("Ignored. Nothing else for that time will be picked up")
+        },
         // Deleting only clears the card: anything in your calendar stays there.
         // "Remove from calendar" (under More) is the only thing that takes an event out.
         delete = { plan ->

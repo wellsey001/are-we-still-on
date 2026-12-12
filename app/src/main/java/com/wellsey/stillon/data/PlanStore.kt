@@ -121,6 +121,9 @@ object PlanStore {
                 })
                 put("remindedFor", p.remindedFor ?: JSONObject.NULL)
                 put("organiser", p.organiser ?: JSONObject.NULL)
+                put("clash", p.clash?.let {
+                    JSONObject().put("eventId", it.eventId).put("title", it.title).put("start", it.start).put("allDay", it.allDay)
+                } ?: JSONObject.NULL)
                 put("lines", JSONArray().apply {
                     p.lines.forEach { l ->
                         put(JSONObject().put("sender", l.sender).put("text", l.text).put("at", l.at))
@@ -165,6 +168,9 @@ object PlanStore {
                 },
                 remindedFor = if (o.isNull("remindedFor") || !o.has("remindedFor")) null else o.getLong("remindedFor"),
                 organiser = o.str("organiser"),
+                clash = o.optJSONObject("clash")?.let {
+                    Clash(it.getLong("eventId"), it.optString("title"), it.getLong("start"), it.optBoolean("allDay"))
+                },
             )
         } catch (e: Exception) {
             null

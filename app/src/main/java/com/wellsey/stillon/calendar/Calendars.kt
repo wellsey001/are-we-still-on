@@ -105,6 +105,62 @@ object Calendars {
         }
     }
 
+    /**
+     * An event already in your calendar overlapping the plan's time (or, for a plan with no time,
+     * an all-day event that day). Events this app made for other plans don't count.
+     */
+    fun findClash(ctx: Context, plan: Plan, ownEvents: Set<Long>): com.wellsey.stillon.data.Clash? {
+        if (!hasPermission(ctx)) return null
+        val date = plan.date ?: return null
+        val (start, end, allDay) = times(plan, date)
+        // Look an hour either side of a timed plan
+        val from = if (allDay) start else start - 3600_000L
+        val to = if (allDay) end else end + 3600_000L
+        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
+            ContentUris.appendId(it, from)
+            ContentUris.appendId(it, to)
+        }.build()
+        return try {
+            ctx.contentResolver.query(
+                uri,
+                arrayOf(
+                    CalendarContract.Instances.EVENT_ID,
+                    CalendarContract.Instances.TITLE,
+                    CalendarContract.Instances.BEGIN,
+                    CalendarContract.Instances.ALL_DAY,
+                ),
+                null, null, "${CalendarContract.Instances.BEGIN} ASC",
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    val id = c.getLong(0)
+                    val eventAllDay = c.getInt(3) == 1
+                    if (id in ownEvents) continue
+                    // A timed plan only clashes with timed events; a plan with no time only with all-day ones
+                    if (eventAllDay != allDay) continue
+                    return@use com.wellsey.stillon.data.Clash(id, c.getString(1) ?: "(No title)", c.getLong(2), eventAllDay)
+                }
+                null
+            }
+        } catch (e: Exception) {
+            Log.w("StillOn", "Couldn't check the calendar", e)
+            null
+        }
+    }
+
+    /** Replaces an existing event's details with the plan's. Returns false if it can't be changed. */
+    fun overwrite(ctx: Context, eventId: Long, plan: Plan): Boolean {
+        if (!hasPermission(ctx)) return false
+        val values = eventValues(plan) ?: return false
+        return try {
+            ctx.contentResolver.update(
+                ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId), values, null, null,
+            ) > 0
+        } catch (e: Exception) {
+            Log.w("StillOn", "Couldn't replace event", e)
+            false
+        }
+    }
+
     /** Opens your calendar app with the plan filled in, for when this app can't add it itself. */
     fun insertIntent(plan: Plan): Intent? {
         val date = plan.date ?: return null

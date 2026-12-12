@@ -51,6 +51,9 @@ enum class Status(val label: String) {
 /** Whether someone in a group chat is coming. */
 enum class Rsvp(val mark: String) { In("✓"), Maybe("?"), Out("✗") }
 
+/** Something already in your calendar at the same time as a plan. */
+data class Clash(val eventId: Long, val title: String, val start: Long, val allDay: Boolean)
+
 /** One message quoted on a plan's card. */
 data class Line(val sender: String, val text: String, val at: Long)
 
@@ -83,4 +86,6 @@ data class Plan(
     val remindedFor: Long? = null,
     /** Who suggested it; in a group, only they can call the whole thing off. */
     val organiser: String? = null,
+    /** An event already in your calendar at this time, waiting for you to replace it or ignore this plan. */
+    val clash: Clash? = null,
 )

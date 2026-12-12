@@ -80,6 +80,30 @@ object Notifier {
         post(ctx, plan, b)
     }
 
+    /** "Already in your calendar: Nando's at 5:30pm. Replace it, or ignore this plan?" */
+    fun clash(ctx: Context, plan: Plan) {
+        val c = plan.clash ?: return
+        val whenText = clashTime(c)
+        val b = base(ctx, NEW, plan)
+            .setContentTitle("Already in your calendar ${Format.whenOf(plan)}")
+            .setContentText("“${c.title}”$whenText. Replace it with ${plan.title}?")
+            .setStyle(
+                NotificationCompat.BigTextStyle().bigText(
+                    "You've already got “${c.title}”$whenText.\nNew from ${plan.chat}: ${plan.title}." +
+                        "\nReplace the calendar event, or ignore this plan?"
+                )
+            )
+            .addAction(0, "Replace", broadcast(ctx, plan, PlanActionReceiver.REPLACE))
+            .addAction(0, "Ignore", broadcast(ctx, plan, PlanActionReceiver.IGNORE))
+        post(ctx, plan, b)
+    }
+
+    fun clashTime(c: com.wellsey.stillon.data.Clash): String {
+        if (c.allDay) return ""
+        val t = java.time.Instant.ofEpochMilli(c.start).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
+        return " at ${Format.time(t)}"
+    }
+
     /** "Jo can't make Drinks with Lads" (group plans, someone other than the organiser). */
     fun droppedOut(ctx: Context, plan: Plan, sender: String, text: String) {
         val coming = plan.people.filterValues { it == com.wellsey.stillon.data.Rsvp.In }.keys
@@ -108,7 +132,7 @@ object Notifier {
             )
         ctx.packageManager.getLaunchIntentForPackage(plan.pkg)?.let { chat ->
             val pi = PendingIntent.getActivity(
-                ctx, idFor(plan) * 8 + 7, chat, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                ctx, idFor(plan) * 16 + 7, chat, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             b.addAction(0, "Open ${plan.source.label}", pi)
         }
@@ -148,7 +172,7 @@ object Notifier {
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(MainActivity.EXTRA_PLAN, plan.id)
             .putExtra(MainActivity.EXTRA_ACTION, action)
-        val code = idFor(plan) * 8 + (if (action == null) 0 else 1)
+        val code = idFor(plan) * 16 + (if (action == null) 0 else 1)
         return PendingIntent.getActivity(ctx, code, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
@@ -156,7 +180,7 @@ object Notifier {
         val i = Intent(ctx, PlanActionReceiver::class.java)
             .setAction(action)
             .putExtra(MainActivity.EXTRA_PLAN, plan.id)
-        val code = idFor(plan) * 8 + 2 + PlanActionReceiver.ALL.indexOf(action)
+        val code = idFor(plan) * 16 + 2 + PlanActionReceiver.ALL.indexOf(action)
         return PendingIntent.getBroadcast(ctx, code, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 }

@@ -36,6 +36,11 @@ object MessageReader {
         RegexOption.IGNORE_CASE,
     )
 
+    private val metaSender = Regex(
+        "^(?:mentioned you|replied to you|reacted to your message|reply|mention|.*\\bmentioned you\\b.*)$",
+        RegexOption.IGNORE_CASE,
+    )
+
     fun sourceOf(ctx: Context, pkg: String): Source? =
         Source.entries.firstOrNull { pkg in it.packages }
             ?: if (pkg == defaultSms(ctx)) Source.SMS else null
@@ -76,11 +81,22 @@ object MessageReader {
             val convo = convoId(sbn, chat)
             val group = style.isGroupConversation
             for (m in style.messages) {
-                val text = m.text?.toString()?.trim().orEmpty()
+                var text = m.text?.toString()?.trim().orEmpty()
                 if (text.isEmpty() || noise.matches(text)) continue
                 val person = m.person
                 val fromMe = person == null || person.key == style.user.key && person.key != null
-                val sender = if (fromMe) me else person?.name?.toString()?.takeIf { it.isNotBlank() } ?: chat
+                var sender = if (fromMe) me else person?.name?.toString()?.takeIf { it.isNotBlank() } ?: chat
+                // WhatsApp puts "Mentioned you" or "Replied to you" where the name goes, and the real
+                // sender at the start of the text: "Oliver Barker: in for 5:30 @Chris Wells"
+                if (metaSender.matches(sender)) {
+                    val split = Regex("^([^:\\n]{1,50}):\\s+(.+)$", RegexOption.DOT_MATCHES_ALL).find(text)
+                    if (split != null) {
+                        sender = split.groupValues[1].trim()
+                        text = split.groupValues[2].trim()
+                    }
+                }
+                // "@Chris Wells" mentions aren't part of the plan
+                text = text.replace(Regex("@\\u2068?[\\p{L}][\\p{L} .'-]{0,40}?\\u2069"), "").trim()
                 out += ChatMessage(source, sbn.packageName, chat, sender, text, m.timestamp.takeIf { it > 0 } ?: sbn.postTime, fromMe, convo, group)
             }
         } else if (!source.needsChatLayout) {

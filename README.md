@@ -21,6 +21,8 @@
 - **Who's coming.** In group chats, each card shows who's in, who's a maybe and who's out ("Dave, Sam ✓ · Jo ? · Max ✗"). One person dropping out doesn't call the plan off; only whoever suggested it can.
 - **Reminders on the day.** A few hours before a plan you've kept, you get "Are we still on?" with buttons to open the chat or mark it off. Choose how far ahead (or switch it off) in Settings.
 - **Home-screen widget.** *Coming up* shows your next three plans; tap one to jump to it.
+- **One card per time.** Everything said about the same day and time (within an hour), in any chat, goes on one card.
+- **Checks your calendar first.** If you've already got something on at that time, it asks: *Replace* that event with the plan, or *Ignore* the plan. Either way, nothing else for that time gets picked up.
 - **One-tap calendar.** *Add to calendar* works straight from the notification once calendar access is on, so plans show up in Sundial or any calendar app.
 - **Your group's lingo.** *Settings → My words* lets you teach it your own names: "spoons" means Wetherspoons (and usually drinks), "the usual" means curry, "you out?" means someone's making plans, or "standup" means it's never a plan.
 - **Pick your apps.** WhatsApp, Instagram DMs, Messenger, texts, Telegram, Signal and Discord, each with its own switch in Settings. For Instagram it only reads direct messages, not likes or comments.

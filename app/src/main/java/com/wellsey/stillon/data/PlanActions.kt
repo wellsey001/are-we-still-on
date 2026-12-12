@@ -43,6 +43,24 @@ object PlanActions {
         if (updated.eventId != null) Calendars.update(ctx, updated)
     }
 
+    /**
+     * The plan clashed with something in your calendar and you chose "Replace": that event becomes
+     * this plan. Anything else found for this time is ignored from now on.
+     */
+    fun replaceClash(ctx: Context, plan: Plan): Boolean {
+        val clash = plan.clash ?: return false
+        if (!Calendars.overwrite(ctx, clash.eventId, plan)) return false
+        PlanStore.update(plan.id) { it.copy(eventId = clash.eventId, clash = null, review = Review.Kept) }
+        Settled.settle(plan.date, plan.time)
+        return true
+    }
+
+    /** "Ignore": keep your calendar as it is, bin this plan, and ignore anything else for this time. */
+    fun ignoreClash(plan: Plan) {
+        PlanStore.update(plan.id) { it.copy(clash = null, review = Review.Dismissed) }
+        Settled.settle(plan.date, plan.time)
+    }
+
     fun delete(ctx: Context, plan: Plan) {
         PlanStore.remove(plan.id)
     }

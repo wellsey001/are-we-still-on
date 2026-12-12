@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -45,6 +46,7 @@ import com.wellsey.stillon.data.Plan
 import com.wellsey.stillon.data.Review
 import com.wellsey.stillon.data.Rsvp
 import com.wellsey.stillon.data.Status
+import com.wellsey.stillon.notify.Notifier
 import com.wellsey.stillon.ui.theme.LocalColors
 
 /** What the buttons on a card do; the screen fills these in. */
@@ -57,6 +59,8 @@ class CardActions(
     val openChat: (Plan) -> Unit,
     val stillOn: (Plan) -> Unit,
     val delete: (Plan) -> Unit,
+    val replaceClash: (Plan) -> Unit,
+    val ignoreClash: (Plan) -> Unit,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -116,7 +120,32 @@ fun PlanCard(plan: Plan, actions: CardActions, past: Boolean = false, highlight:
             }
         }
 
-        if (!past) {
+        plan.clash?.let { c ->
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .glass(RoundedCornerShape(16.dp), fill = t.warn.copy(alpha = 0.16f))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    "Already in your calendar: “${c.title}”${Notifier.clashTime(c)}",
+                    color = t.text,
+                    style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+                )
+                Text(
+                    "Replace that event with this plan, or ignore this one? Either way, nothing else for this time will be picked up.",
+                    color = t.dim,
+                    style = TextStyle(fontSize = 12.sp),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Pill("Replace", Icons.Rounded.Event, primary = true) { actions.replaceClash(plan) }
+                    Pill("Ignore", Icons.Rounded.Close) { actions.ignoreClash(plan) }
+                }
+            }
+        }
+
+        if (!past && plan.clash == null) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -144,7 +173,7 @@ fun PlanCard(plan: Plan, actions: CardActions, past: Boolean = false, highlight:
                     MoreMenu(plan, actions)
                 }
             }
-        } else {
+        } else if (past) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill("Open chat", Icons.AutoMirrored.Rounded.OpenInNew) { actions.openChat(plan) }
                 Pill("Delete", Icons.Rounded.Close) { actions.delete(plan) }

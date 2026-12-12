@@ -10,6 +10,7 @@ import com.wellsey.stillon.data.PlanStore
 import com.wellsey.stillon.data.Review
 import com.wellsey.stillon.data.Rsvp
 import com.wellsey.stillon.data.SettingsStore
+import com.wellsey.stillon.data.Settled
 import com.wellsey.stillon.data.Status
 import com.wellsey.stillon.detect.Cues
 import com.wellsey.stillon.detect.PlanDetector
@@ -190,16 +191,28 @@ object PlanEngine {
         val (date, time) = PlanDetector.resolve(cues, sentAt)
         val now = System.currentTimeMillis()
 
-        // The same plan seen again (say after the phone restarts): just add the message
-        val twin = PlanStore.plans.value.firstOrNull {
-            it.source == msg.source && it.chat == msg.chat && it.date == date &&
-                it.activity == cues.activity && now - it.created < DAY
+        // You've already decided about this time (replaced or ignored a calendar clash)
+        if (Settled.isSettled(date, time)) return
+
+        // Already a plan for this day and time (from any chat): add to it rather than making another
+        val twin = PlanStore.plans.value.firstOrNull { p ->
+            p.review != Review.Dismissed && date != null && p.date == date &&
+                (p.time == null || time == null || Settled.sameTime(p.time, time))
         }
         if (twin != null) {
-            PlanStore.update(twin.id) { p ->
+            val added = PlanStore.update(twin.id) { p ->
                 val newLines = messages.map { Line(it.sender, it.text, it.at) }.filterNot { l -> p.lines.any { it.text == l.text } }
-                p.copy(time = p.time ?: time, lines = (p.lines + newLines).takeLast(4))
+                val betterTitle = p.activity == null && cues.activity != null && p.chat == msg.chat
+                p.copy(
+                    time = p.time ?: time,
+                    activity = p.activity ?: cues.activity,
+                    title = if (betterTitle) "${cues.activity} with ${p.chat}" else p.title,
+                    place = p.place ?: Format.place(cues.place, msg.sender, msg.fromMe),
+                    lines = (p.lines + newLines).takeLast(4),
+                    people = if (p.group && msg.chat == p.chat) answer(p.people, msg.sender, Rsvp.In) else p.people,
+                )
             }
+            if (added?.eventId != null) Calendars.update(ctx, added)
             return
         }
 
@@ -221,8 +234,13 @@ object PlanEngine {
             created = now,
             updated = now,
         )
-        PlanStore.add(plan)
-        if (SettingsStore.settings.value.notifyNew) Notifier.newPlan(ctx, plan)
+        // Something already in your calendar at this time? Ask whether to replace it or ignore this
+        val ownEvents = PlanStore.plans.value.mapNotNull { it.eventId }.toSet()
+        val clash = Calendars.findClash(ctx, plan, ownEvents)
+        val toAdd = if (clash != null) plan.copy(clash = clash) else plan
+        PlanStore.add(toAdd)
+        if (clash != null) Notifier.clash(ctx, toAdd)
+        else if (SettingsStore.settings.value.notifyNew) Notifier.newPlan(ctx, toAdd)
     }
 
     /** Records someone's latest answer, moving them to the end so the list reads in answer order. */
