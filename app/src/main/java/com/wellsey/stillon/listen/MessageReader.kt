@@ -7,6 +7,7 @@ import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import com.wellsey.stillon.data.SettingsStore
 import com.wellsey.stillon.data.Source
+import com.wellsey.stillon.detect.Noise
 
 /** One chat message, taken from a notification. */
 data class ChatMessage(
@@ -26,15 +27,6 @@ data class ChatMessage(
 
 /** Pulls chat messages out of chat-app notifications (WhatsApp, Instagram, Messenger, texts and others). */
 object MessageReader {
-
-    /** Notifications that are about the app, not a message. */
-    private val noise = Regex(
-        "^(?:\\d+ new messages?|\\d+ messages? from \\d+ chats?|checking for new messages|" +
-            "whatsapp web is currently active|this message was deleted|you deleted this message|" +
-            "missed (?:voice|video) call|incoming (?:voice|video) call|ongoing (?:voice|video) call|" +
-            "calling…|ringing…|.*\\bis typing.*|reacted .* to your message|liked (?:a|your) message|.*mentioned you in (?:their|a) story|.*sent (?:a|an) (?:photo|video|sticker|gif|attachment|voice message).*)$",
-        RegexOption.IGNORE_CASE,
-    )
 
     private val metaSender = Regex(
         "^(?:mentioned you|replied to you|reacted to your message|reply|mention|.*\\bmentioned you\\b.*)$",
@@ -82,7 +74,7 @@ object MessageReader {
             val group = style.isGroupConversation
             for (m in style.messages) {
                 var text = m.text?.toString()?.trim().orEmpty()
-                if (text.isEmpty() || noise.matches(text)) continue
+                if (text.isEmpty() || Noise.isNoise(text)) continue
                 val person = m.person
                 val fromMe = person == null || person.key == style.user.key && person.key != null
                 var sender = if (fromMe) me else person?.name?.toString()?.takeIf { it.isNotBlank() } ?: chat
@@ -104,7 +96,7 @@ object MessageReader {
             val text = (extras?.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras?.getCharSequence(Notification.EXTRA_TEXT))
                 ?.toString()?.trim().orEmpty()
             val who = title?.let(::cleanTitle) ?: return emptyList()
-            if (text.isEmpty() || noise.matches(text)) return emptyList()
+            if (text.isEmpty() || Noise.isNoise(text)) return emptyList()
             out += ChatMessage(source, sbn.packageName, who, who, text, n.`when`.takeIf { it > 0 } ?: sbn.postTime, false, convoId(sbn, who))
         }
         return out

@@ -245,4 +245,31 @@ class PlanDetectorTest {
     @Test fun getHomeSafe() {
         assertFalse(read("get home safe! drinks were class tonight").isPlan)
     }
+
+    // ---------- Reactions aren't messages ----------
+
+    @Test fun likesQuotingAPlanAreNoise() {
+        assertTrue(
+            Noise.isNoise(
+                "Liked your message: \"Helloo - Just to let you know, Saturday night is still going on at mine " +
+                    "by the way 😁. You're more than welcome to come join if you like! Anytime after 6 would be grand! Xxx\""
+            )
+        )
+        assertTrue(Noise.isNoise("Reacted 😂 to your message: \"drinks friday at 7?\""))
+        assertTrue(Noise.isNoise("Reacted ❤️ to your message"))
+        assertTrue(Noise.isNoise("Dave reacted 👍 to your message"))
+        assertTrue(Noise.isNoise("Reacted 👍 to: \"spoons at 8\""))
+        assertTrue(Noise.isNoise("Liked “Drinks Friday at 7?”"))
+        assertTrue(Noise.isNoise("Laughed at \"see you at half 7\""))
+        assertTrue(Noise.isNoise("Loved a message"))
+        assertTrue(Noise.isNoise("Sent you a reel by gigsuk"))
+        assertTrue(Noise.isNoise("3 new messages"))
+    }
+
+    @Test fun realMessagesStartingWithReactionWordsAreKept() {
+        assertFalse(Noise.isNoise("Liked the film, drinks friday at 7?"))
+        assertFalse(Noise.isNoise("loved last night, same again saturday?"))
+        assertFalse(Noise.isNoise("I sent a message to the group, spoons at 8?"))
+        assertFalse(Noise.isNoise("Saturday night is still going on at mine, anytime after 6!"))
+    }
 }
