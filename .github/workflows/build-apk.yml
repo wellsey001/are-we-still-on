@@ -81,7 +81,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v0.1.${{ github.run_number }}"
+          TAG="v1.0.${{ github.run_number }}"
           gh release create "$TAG" AreWeStillOn.apk \
             --title "Are We Still On? $TAG" \
             --notes "Built from ${GITHUB_SHA::7}. On your phone, tap AreWeStillOn.apk below to download and install." \
