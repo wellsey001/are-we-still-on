@@ -207,6 +207,11 @@ fun SettingsScreen(resumeCount: Int, onBack: () -> Unit) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ThemeChoice.entries.forEach { c -> Pill(c.label, primary = theme == c) { ThemeStore.set(c) } }
             }
+            var opening by remember { mutableStateOf(com.wellsey.stillon.Opening.isOn(ctx)) }
+            Toggle("Opening animation", "Plays when you open the app", opening) {
+                opening = it
+                com.wellsey.stillon.Opening.setOn(ctx, it)
+            }
         }
 
         Section("Tidy up") {
