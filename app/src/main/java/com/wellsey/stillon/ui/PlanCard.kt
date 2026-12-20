@@ -188,6 +188,15 @@ private fun whoIsComing(plan: Plan): String =
         plan.people.filterValues { it == r }.keys.takeIf { it.isNotEmpty() }?.joinToString(", ")?.let { "$it ${r.mark}" }
     }.joinToString(" · ")
 
+/** Just the plan itself: who said what in the chat stays private. */
+private fun sharePlan(ctx: android.content.Context, plan: Plan) {
+    val day = plan.date?.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM"))
+    val time = plan.time?.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+    val text = listOfNotNull(plan.title, listOfNotNull(day, time).joinToString(", ").ifEmpty { null }, plan.place).joinToString("\n")
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text)
+    ctx.startActivity(android.content.Intent.createChooser(send, null))
+}
+
 @Composable
 private fun MoreMenu(plan: Plan, actions: CardActions) {
     var open by remember { mutableStateOf(false) }
@@ -200,6 +209,8 @@ private fun MoreMenu(plan: Plan, actions: CardActions) {
             if (plan.status == Status.Changed || plan.status == Status.Off) {
                 DropdownMenuItem(text = { Text("Mark as still on") }, onClick = { open = false; actions.stillOn(plan) })
             }
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            DropdownMenuItem(text = { Text("Share") }, onClick = { open = false; sharePlan(ctx, plan) })
             DropdownMenuItem(text = { Text("Not a plan, hide it") }, onClick = { open = false; actions.dismiss(plan) })
             DropdownMenuItem(text = { Text("Delete") }, onClick = { open = false; actions.delete(plan) })
         }

@@ -110,6 +110,10 @@ fun StillOnTheme(content: @Composable () -> Unit) {
         ThemeChoice.System -> if (dark) NightColors else DayColors
         ThemeChoice.Night -> NightColors
         ThemeChoice.Day -> DayColors
+    }.let { c ->
+        // The accent picked for every app in Knock-Off, if there is one
+        val picked = com.wellsey.stillon.Suite.accent(androidx.compose.ui.platform.LocalContext.current)
+        if (picked == 0) c else c.copy(accent = Color(com.wellsey.stillon.Suite.tuned(picked, !c.isLight)))
     }
     val base = if (colors.isLight) lightColorScheme() else darkColorScheme()
     val scheme = base.copy(

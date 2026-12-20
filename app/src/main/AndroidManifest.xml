@@ -13,6 +13,7 @@
 
     <!-- Lets "Open chat" find the chat apps -->
     <queries>
+        <package android:name="com.wellsey.knockoff" />
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
         <package android:name="com.facebook.orca" />
@@ -97,5 +98,11 @@
         <receiver
             android:name=".notify.PlanActionReceiver"
             android:exported="false" />
+        <!-- The link with Knock-Off: backups, the shared look, search and crash reports. It checks the caller is Knock-Off. -->
+        <provider
+            android:name="com.wellsey.stillon.Suite"
+            android:authorities="com.wellsey.stillon.suite"
+            android:exported="true"
+            android:initOrder="1000" />
     </application>
 </manifest>
