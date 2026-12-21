@@ -13,6 +13,7 @@ import com.wellsey.stillon.R
 import com.wellsey.stillon.data.Format
 import com.wellsey.stillon.data.Plan
 import com.wellsey.stillon.data.PlanStore
+import com.wellsey.stillon.data.PlanTiming
 import com.wellsey.stillon.data.Review
 import com.wellsey.stillon.data.Rsvp
 import com.wellsey.stillon.data.Status
@@ -34,7 +35,7 @@ class PlanWidget : AppWidgetProvider() {
 
         /** Plans that haven't happened yet and aren't binned, soonest first. */
         fun upcoming(plans: List<Plan>, today: LocalDate = LocalDate.now()): List<Plan> =
-            plans.filter { it.review != Review.Dismissed && it.date != null && !it.date.isBefore(today) }
+            plans.filter { it.review != Review.Dismissed && it.date != null && !PlanTiming.isOver(it) }
                 .sortedWith(compareBy<Plan>({ it.date }, { it.time ?: java.time.LocalTime.MIN }))
 
         fun update(ctx: Context) {

@@ -30,9 +30,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Icon
@@ -59,6 +59,7 @@ import com.wellsey.stillon.calendar.Calendars
 import com.wellsey.stillon.data.Plan
 import com.wellsey.stillon.data.PlanActions
 import com.wellsey.stillon.data.PlanStore
+import com.wellsey.stillon.data.PlanTiming
 import com.wellsey.stillon.data.Review
 import com.wellsey.stillon.data.Status
 import com.wellsey.stillon.listen.ChatListener
@@ -88,7 +89,7 @@ fun HomeScreen(request: OpenRequest?, resumeCount: Int, onRequestHandled: () -> 
     var settingsOpen by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Pair<Plan, String?>?>(null) }
     var waitingForCalendar by remember { mutableStateOf<Plan?>(null) }
-    var showPast by remember { mutableStateOf(false) }
+    var archiveOpen by remember { mutableStateOf(false) }
     var highlight by remember { mutableStateOf<Long?>(null) }
 
     fun toast(text: String) = scope.launch { snackbar.showSnackbar(text) }
@@ -177,15 +178,17 @@ fun HomeScreen(request: OpenRequest?, resumeCount: Int, onRequestHandled: () -> 
         onRequestHandled()
         if (plan == null) return@LaunchedEffect
         settingsOpen = false
+        archiveOpen = false
         highlight = plan.id
         if (r.addToCalendar) addToCalendar(plan)
     }
 
-    BackHandler(enabled = settingsOpen) { settingsOpen = false }
+    BackHandler(enabled = settingsOpen || archiveOpen) { settingsOpen = false; archiveOpen = false }
 
     val today = LocalDate.now()
     val now = System.currentTimeMillis()
-    fun isPast(p: Plan) = p.date?.isBefore(today) ?: (now - p.created > 3L * 24 * 3600_000)
+    // Finished plans (past their end time, not just past midnight) move to the Archive
+    fun isPast(p: Plan) = PlanTiming.isOver(p, now)
     val visible = plans.filter { it.review != Review.Dismissed }
     val byWhen = compareBy<Plan>({ it.date ?: LocalDate.MAX }, { it.time }, { it.created })
     val fresh = visible.filter { it.review == Review.New && !isPast(it) }.sortedWith(byWhen)
@@ -195,6 +198,8 @@ fun HomeScreen(request: OpenRequest?, resumeCount: Int, onRequestHandled: () -> 
     GlowBackground {
         if (settingsOpen) {
             SettingsScreen(resumeCount = resumeCount, onBack = { settingsOpen = false })
+        } else if (archiveOpen) {
+            ArchiveScreen(plans = past, actions = actions, onBack = { archiveOpen = false })
         } else {
             val listState = rememberLazyListState()
             LazyColumn(
@@ -256,15 +261,28 @@ fun HomeScreen(request: OpenRequest?, resumeCount: Int, onRequestHandled: () -> 
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .clickable { showPast = !showPast }
-                                .padding(top = 8.dp),
+                                .padding(top = 8.dp)
+                                .glass()
+                                .clickable { archiveOpen = true }
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            SectionTitle("Been and gone", past.size, Modifier.weight(1f))
-                            Icon(if (showPast) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = t.dim)
+                            Icon(Icons.Rounded.Archive, null, tint = t.dim, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.size(10.dp))
+                            Text(
+                                "Archive",
+                                color = t.text,
+                                style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                if (past.size == 1) "1 plan" else "${past.size} plans",
+                                color = t.faint,
+                                style = TextStyle(fontSize = 14.sp),
+                            )
+                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = t.faint)
                         }
                     }
-                    if (showPast) items(past, key = { it.id }) { PlanCard(it, actions, past = true) }
                 }
                 item {
                     Row(

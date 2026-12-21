@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import com.wellsey.stillon.data.Plan
 import com.wellsey.stillon.data.PlanStore
+import com.wellsey.stillon.data.PlanTiming
 import com.wellsey.stillon.data.Review
 import com.wellsey.stillon.data.SettingsStore
 import com.wellsey.stillon.data.Status
@@ -43,6 +44,7 @@ object Reminders {
         val hours = SettingsStore.settings.value.reminderHours
         val now = System.currentTimeMillis()
         for (plan in PlanStore.plans.value) {
+            if (PlanTiming.isOver(plan, now)) Notifier.cancel(ctx, plan)
             val at = timeFor(plan, hours)
             val pi = intent(ctx, plan, at ?: 0L)
             if (at == null || at <= now || plan.remindedFor == at) {

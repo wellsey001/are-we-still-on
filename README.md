@@ -32,6 +32,7 @@
 - **Changes:** "make it 8 instead" moves the plan, and its calendar event and reminder with it.
 - **Call-offs:** "can't make it, sorry" marks the plan *Might be off* and asks you: are we still on? 🤔
 - **Who's coming:** in group chats, each card shows who's in, who's a maybe and who's out, like *Dave, Sam ✓ · Jo ? · Max ✗*. One person dropping out gets a notification, but only whoever suggested the plan can call it off.
+- **Tidies up after itself:** once a plan's finished (its start time plus the event length in Settings, or the end of the day if it has no time), it moves to the **Archive** and its notifications clear themselves.
 - **Reminders on the day:** a few hours before a plan you've kept, you get *"Are we still on?"* with buttons to open the chat or mark it off.
 
 ### Your calendar
@@ -69,7 +70,7 @@
 | **Tell me when** | Notifications for new plans and for changes or call-offs, and how long before a plan to remind you (1, 2, 3 or 5 hours, or off). |
 | **Calendar** | Which calendar plans go into, and how long events last. |
 | **Look** | Match system, *Night out* (dark) or *Daytime* (light). |
-| **Tidy up** | Forget binned plans, or everything. Calendar events always stay. |
+| **Tidy up** | Forget binned plans, or everything. Calendar events always stay. Finished plans are in the **Archive** at the bottom of the main screen. |
 | **Updates** | Your version, and a link to the latest release. |
 
 ## Good to know

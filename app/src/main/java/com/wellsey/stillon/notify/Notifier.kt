@@ -14,6 +14,7 @@ import com.wellsey.stillon.R
 import com.wellsey.stillon.calendar.Calendars
 import com.wellsey.stillon.data.Format
 import com.wellsey.stillon.data.Plan
+import com.wellsey.stillon.data.PlanTiming
 
 object Notifier {
     private const val NEW = "new_plans"
@@ -150,6 +151,11 @@ object Notifier {
             .setSubText(plan.source.label)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setContentIntent(openIntent(ctx, plan, null))
+            .also { b ->
+                // Clears itself from the notification shade once the plan's finished
+                val left = PlanTiming.endsAt(plan) - System.currentTimeMillis()
+                if (left > 0) b.setTimeoutAfter(left)
+            }
 
     private fun post(ctx: Context, plan: Plan, b: NotificationCompat.Builder) {
         if (ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
