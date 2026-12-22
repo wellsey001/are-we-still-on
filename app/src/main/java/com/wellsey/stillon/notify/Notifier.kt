@@ -169,9 +169,8 @@ object Notifier {
      * "Add to calendar" works straight from the notification when calendar access is allowed.
      * Otherwise it opens the app, which asks for access first.
      */
-    private fun addIntent(ctx: Context, plan: Plan): PendingIntent =
-        if (Calendars.hasPermission(ctx)) broadcast(ctx, plan, PlanActionReceiver.ADD)
-        else openIntent(ctx, plan, MainActivity.ACTION_ADD)
+    /** "Add to calendar" opens the app so you can check the times before it goes in. */
+    private fun addIntent(ctx: Context, plan: Plan): PendingIntent = openIntent(ctx, plan, MainActivity.ACTION_ADD)
 
     private fun openIntent(ctx: Context, plan: Plan, action: String?): PendingIntent {
         val i = Intent(ctx, MainActivity::class.java)

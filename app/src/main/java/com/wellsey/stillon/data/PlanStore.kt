@@ -108,6 +108,7 @@ object PlanStore {
                 put("activity", p.activity ?: JSONObject.NULL)
                 put("date", p.date?.toString() ?: JSONObject.NULL)
                 put("time", p.time?.toString() ?: JSONObject.NULL)
+                put("end", p.end?.toString() ?: JSONObject.NULL)
                 put("place", p.place ?: JSONObject.NULL)
                 put("review", p.review.name)
                 put("status", p.status.name)
@@ -146,6 +147,7 @@ object PlanStore {
                 activity = o.str("activity"),
                 date = o.str("date")?.let { LocalDate.parse(it) },
                 time = o.str("time")?.let { LocalTime.parse(it) },
+                end = o.str("end")?.let { LocalTime.parse(it) },
                 place = o.str("place"),
                 lines = (0 until linesArr.length()).map { j ->
                     val l = linesArr.getJSONObject(j)

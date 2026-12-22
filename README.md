@@ -36,7 +36,7 @@
 - **Reminders on the day:** a few hours before a plan you've kept, you get *"Are we still on?"* with buttons to open the chat or mark it off.
 
 ### Your calendar
-- **One tap:** *Add to calendar* works from the card or straight from the notification, so plans show up in Sundial or any calendar app.
+- **Check, then add:** *Add to calendar* (on the card or the notification) first shows the plan's name, place, day, **start and end time**, so you can fix anything before it goes into Sundial or any calendar app. The end time starts at the event length from Settings; moving the start keeps the same length, and *All day* clears the times.
 - **Checks for clashes first:** if you've already got something on at that time, it asks whether to *Replace* that event with the plan or *Ignore* the plan. Either way, nothing else for that time gets picked up.
 - **Never deletes by accident:** deleting a card leaves its calendar event alone. Only *More → Remove from calendar* takes an event out.
 

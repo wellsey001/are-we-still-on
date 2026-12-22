@@ -119,9 +119,9 @@ fun HomeScreen(request: OpenRequest?, resumeCount: Int, onRequestHandled: () -> 
         notifyAsked = true
     }
 
-    fun addToCalendar(plan: Plan) {
+    /** Actually puts it in the calendar (asking for calendar access first if needed). */
+    fun putInCalendar(plan: Plan) {
         when {
-            plan.date == null -> editing = plan to "Pick a day first, then add it to your calendar."
             !Calendars.hasPermission(ctx) -> {
                 waitingForCalendar = plan
                 calendarPermission.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
@@ -132,6 +132,11 @@ fun HomeScreen(request: OpenRequest?, resumeCount: Int, onRequestHandled: () -> 
             }
             else -> openCalendarApp(plan) // no calendar on the phone to add to
         }
+    }
+
+    /** "Add to calendar" first shows the details, so you can fix the times before it goes in. */
+    fun addToCalendar(plan: Plan) {
+        editing = plan to (if (plan.date == null) "Pick a day, then add it to your calendar." else CHECK_TIMES)
     }
 
     val actions = CardActions(
@@ -321,20 +326,28 @@ fun HomeScreen(request: OpenRequest?, resumeCount: Int, onRequestHandled: () -> 
     }
 
     editing?.let { (plan, message) ->
+        val forCalendar = message != null
         EditDialog(
             plan = plan,
-            message = message,
+            message = message?.takeIf { it != CHECK_TIMES },
+            forCalendar = forCalendar,
             onDismiss = { editing = null },
-            onSave = { title, date, time, place ->
+            onSave = { d ->
                 PlanActions.edit(ctx, plan) {
-                    it.copy(title = title, date = date, time = time, place = place, review = if (it.review == Review.New) Review.Kept else it.review)
+                    it.copy(
+                        title = d.title, date = d.date, time = d.time, end = d.end, place = d.place,
+                        review = if (it.review == Review.New) Review.Kept else it.review,
+                    )
                 }
                 editing = null
-                if (message != null && date != null) PlanStore.get(plan.id)?.let { addToCalendar(it) }
+                if (forCalendar && d.date != null) PlanStore.get(plan.id)?.let { putInCalendar(it) }
             },
         )
     }
 }
+
+/** Marks the edit dialog as the "check before adding to your calendar" step, with no extra message. */
+private const val CHECK_TIMES = "\u0000check"
 
 private fun subtitle(fresh: Int, upcoming: Int): String = when {
     fresh == 0 && upcoming == 0 -> "Listening out for plans"

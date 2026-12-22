@@ -68,6 +68,8 @@ data class Plan(
     val activity: String?,
     val date: LocalDate?,
     val time: LocalTime?,
+    /** When it finishes, if you've set it; otherwise the event length from Settings is used. */
+    val end: LocalTime? = null,
     val place: String?,
     val lines: List<Line>,
     val review: Review = Review.New,

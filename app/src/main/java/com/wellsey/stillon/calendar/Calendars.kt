@@ -195,8 +195,11 @@ object Calendars {
             val start = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
             Triple(start, start + 24L * 3600_000, true)
         } else {
-            val start = LocalDateTime.of(date, time).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-            Triple(start, start + SettingsStore.settings.value.eventHours * 3600_000L, false)
+            val zone = ZoneId.systemDefault()
+            val start = LocalDateTime.of(date, time).atZone(zone).toInstant().toEpochMilli()
+            val end = com.wellsey.stillon.data.PlanTiming.endDateTime(plan.copy(date = date))!!
+                .atZone(zone).toInstant().toEpochMilli()
+            Triple(start, end, false)
         }
     }
 
