@@ -106,6 +106,8 @@ fun SettingsScreen(resumeCount: Int, onBack: () -> Unit) {
             Text("Settings", color = t.text, style = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Black))
         }
 
+        com.wellsey.stillon.SeasonalSetting()
+
         Section("Try a message") { Tester() }
 
         Section("My words") { MyWordsSection() }

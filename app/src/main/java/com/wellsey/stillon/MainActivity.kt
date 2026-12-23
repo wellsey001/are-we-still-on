@@ -1,6 +1,6 @@
 package com.wellsey.stillon
 
-import android.content.Intent
+import androidx.compose.foundation.layout.fillMaxSizeandroid.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -30,10 +30,16 @@ class MainActivity : ComponentActivity() {
         Opening.play(this, savedInstanceState, R.raw.opening, 0xFFFFC857.toInt())
         handle(intent)
         setContent {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
             StillOnTheme {
+com.wellsey.stillon.SeasonalTheme {
                 HomeScreen(request = request, resumeCount = resumeCount, onRequestHandled = { request = null })
             }
+}
+        
+            com.wellsey.stillon.SeasonalLayer()
         }
+    }
     }
 
     override fun onNewIntent(intent: Intent) {
