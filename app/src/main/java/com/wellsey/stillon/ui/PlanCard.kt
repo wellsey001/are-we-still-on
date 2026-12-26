@@ -197,6 +197,25 @@ private fun sharePlan(ctx: android.content.Context, plan: Plan) {
     ctx.startActivity(android.content.Intent.createChooser(send, null))
 }
 
+private const val WHERE_NEXT = "com.wellsey.wherenext"
+
+private fun whereNext() = android.content.Intent("$WHERE_NEXT.ADD").setPackage(WHERE_NEXT)
+
+private fun hasWhereNext(ctx: android.content.Context) = ctx.packageManager.resolveActivity(whereNext(), 0) != null
+
+/** Opens the plan in Where Next?, filled in, for you to check and save to a trip. */
+private fun toWhereNext(ctx: android.content.Context, plan: Plan) {
+    val i = whereNext()
+        .putExtra("name", plan.title)
+        .putExtra("place", plan.place.orEmpty())
+        .putExtra("date", plan.date?.toString())
+        .putExtra("time", plan.time?.toString())
+        .putExtra("notes", "From your chat with ${plan.chat}")
+    try { ctx.startActivity(i) } catch (_: Exception) {
+        android.widget.Toast.makeText(ctx, "Update Where Next? from Knock-Off first", android.widget.Toast.LENGTH_LONG).show()
+    }
+}
+
 @Composable
 private fun MoreMenu(plan: Plan, actions: CardActions) {
     var open by remember { mutableStateOf(false) }
@@ -211,6 +230,7 @@ private fun MoreMenu(plan: Plan, actions: CardActions) {
             }
             val ctx = androidx.compose.ui.platform.LocalContext.current
             DropdownMenuItem(text = { Text("Share") }, onClick = { open = false; sharePlan(ctx, plan) })
+            if (hasWhereNext(ctx)) DropdownMenuItem(text = { Text("Add to Where Next?") }, onClick = { open = false; toWhereNext(ctx, plan) })
             DropdownMenuItem(text = { Text("Not a plan, hide it") }, onClick = { open = false; actions.dismiss(plan) })
             DropdownMenuItem(text = { Text("Delete") }, onClick = { open = false; actions.delete(plan) })
         }
